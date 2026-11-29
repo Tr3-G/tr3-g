@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { Users, Plus, Edit2, Trash2, CheckCircle2, XCircle, Upload, Image as ImageIcon } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
 
@@ -158,17 +159,13 @@ export default function AdminTeamPage() {
           </p>
         </div>
         {canCreate && (
-          <button
-            onClick={() => {
-              setEditingItem(null)
-              setForm({ title: "", role: "", description: "", image_id: null, sort_order: items.length, active: true })
-              setShowAdd(true)
-            }}
+          <Link
+            href="/admin/team/new"
             className="btn-brass inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold"
           >
             <Plus className="h-4 w-4" />
             <span>Add Team Member</span>
-          </button>
+          </Link>
         )}
       </div>
 
