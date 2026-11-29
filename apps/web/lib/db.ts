@@ -124,12 +124,49 @@ export interface GalleryItem {
 }
 
 export interface Guarantor {
-  full_name: string
+  full_name?: string
+  first_name?: string
+  last_name?: string
+  other_names?: string
   email: string
   phone: string
+  alternate_phone?: string
+  passport?: string
   passport_url?: string
   signature_url?: string
+  id_card_url?: string
   address: string
+  state?: string
+  lga?: string
+  relationship?: string
+  occupation?: string
+  organization?: string
+  consent_attestation?: boolean
+}
+
+export interface GuarantorRecord {
+  _id?: string
+  id?: string
+  staff_uid: string
+  first_name: string
+  last_name: string
+  other_names?: string
+  email: string
+  phone: string
+  alternate_phone?: string
+  relationship?: string
+  occupation?: string
+  organization?: string
+  state: string
+  lga: string
+  address: string
+  passport_url?: string
+  signature_url?: string
+  id_card_url?: string
+  consent_attestation: boolean
+  status: string
+  created_at: string
+  updated_at: string
 }
 
 export interface BioData {
@@ -400,6 +437,31 @@ async function ensureSchema() {
         );
         CREATE INDEX IF NOT EXISTS biodata_created_idx ON biodata(created_at DESC);
         CREATE INDEX IF NOT EXISTS biodata_staff_uid_idx ON biodata(staff_uid);
+        CREATE TABLE IF NOT EXISTS guarantors (
+          id text PRIMARY KEY,
+          staff_uid text NOT NULL,
+          first_name text NOT NULL,
+          last_name text NOT NULL,
+          other_names text NOT NULL DEFAULT '',
+          email text NOT NULL,
+          phone text NOT NULL,
+          alternate_phone text NOT NULL DEFAULT '',
+          relationship text NOT NULL DEFAULT '',
+          occupation text NOT NULL DEFAULT '',
+          organization text NOT NULL DEFAULT '',
+          state text NOT NULL DEFAULT '',
+          lga text NOT NULL DEFAULT '',
+          address text NOT NULL,
+          passport_url text NOT NULL DEFAULT '',
+          signature_url text NOT NULL DEFAULT '',
+          id_card_url text NOT NULL DEFAULT '',
+          consent_attestation boolean NOT NULL DEFAULT false,
+          status text NOT NULL DEFAULT 'submitted',
+          created_at timestamptz NOT NULL,
+          updated_at timestamptz NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS guarantors_staff_uid_idx ON guarantors(staff_uid);
+        CREATE INDEX IF NOT EXISTS guarantors_created_idx ON guarantors(created_at DESC);
         CREATE TABLE IF NOT EXISTS attendance (
           id text PRIMARY KEY,
           staff_id text NOT NULL DEFAULT '',
@@ -1057,6 +1119,143 @@ export async function updateBioData(id: string, updates: Partial<BioData>): Prom
 export async function deleteBioData(id: string): Promise<boolean> {
   await ready()
   return (await sql`DELETE FROM biodata WHERE id = ${id} RETURNING id`).length > 0
+}
+
+export function fromGuarantorRecord(row: any): GuarantorRecord {
+  return {
+    _id: row.id,
+    id: row.id,
+    staff_uid: row.staff_uid,
+    first_name: row.first_name,
+    last_name: row.last_name,
+    other_names: row.other_names || "",
+    email: row.email,
+    phone: row.phone,
+    alternate_phone: row.alternate_phone || "",
+    relationship: row.relationship || "",
+    occupation: row.occupation || "",
+    organization: row.organization || "",
+    state: row.state || "",
+    lga: row.lga || "",
+    address: row.address,
+    passport_url: row.passport_url || "",
+    signature_url: row.signature_url || "",
+    id_card_url: row.id_card_url || "",
+    consent_attestation: Boolean(row.consent_attestation),
+    status: row.status || "submitted",
+    created_at: iso(row.created_at),
+    updated_at: iso(row.updated_at),
+  }
+}
+
+export async function createGuarantorRecord(data: {
+  staff_uid: string
+  first_name: string
+  last_name: string
+  other_names?: string
+  email: string
+  phone: string
+  alternate_phone?: string
+  relationship?: string
+  occupation?: string
+  organization?: string
+  state: string
+  lga: string
+  address: string
+  passport_url?: string
+  signature_url?: string
+  id_card_url?: string
+  consent_attestation: boolean
+  status?: string
+}): Promise<GuarantorRecord> {
+  await ready()
+  const now = new Date().toISOString()
+  const id = idOf(undefined)
+
+  const rows = await sql`
+    INSERT INTO guarantors (
+      id, staff_uid, first_name, last_name, other_names, email, phone, alternate_phone,
+      relationship, occupation, organization, state, lga, address, passport_url, signature_url,
+      id_card_url, consent_attestation, status, created_at, updated_at
+    )
+    VALUES (
+      ${id},
+      ${data.staff_uid.trim().toUpperCase()},
+      ${data.first_name.trim()},
+      ${data.last_name.trim()},
+      ${(data.other_names || "").trim()},
+      ${data.email.trim().toLowerCase()},
+      ${data.phone.trim()},
+      ${(data.alternate_phone || "").trim()},
+      ${(data.relationship || "").trim()},
+      ${(data.occupation || "").trim()},
+      ${(data.organization || "").trim()},
+      ${(data.state || "").trim()},
+      ${(data.lga || "").trim()},
+      ${data.address.trim()},
+      ${data.passport_url || ""},
+      ${data.signature_url || ""},
+      ${data.id_card_url || ""},
+      ${Boolean(data.consent_attestation)},
+      ${data.status || "submitted"},
+      ${now},
+      ${now}
+    )
+    RETURNING *
+  `
+
+  // Link to staff biodata record if it exists
+  try {
+    const staff = await lookupStaffForAttendance(data.staff_uid)
+    if (staff && staff.id) {
+      const gObj = {
+        full_name: `${data.first_name.trim()} ${data.last_name.trim()}`,
+        first_name: data.first_name.trim(),
+        last_name: data.last_name.trim(),
+        email: data.email.trim(),
+        phone: data.phone.trim(),
+        address: data.address.trim(),
+        state: data.state.trim(),
+        lga: data.lga.trim(),
+        passport: data.passport_url || "",
+        passport_url: data.passport_url || "",
+        signature_url: data.signature_url || "",
+        relationship: data.relationship || "",
+        occupation: data.occupation || "",
+        organization: data.organization || "",
+        consent_attestation: Boolean(data.consent_attestation),
+      }
+
+      if (!staff.guarantor_1?.first_name && !staff.guarantor_1?.full_name) {
+        await sql`UPDATE biodata SET guarantor_1 = ${sql.json(gObj as any)} WHERE id = ${staff.id}`
+      } else if (!staff.guarantor_2?.first_name && !staff.guarantor_2?.full_name) {
+        await sql`UPDATE biodata SET guarantor_2 = ${sql.json(gObj as any)} WHERE id = ${staff.id}`
+      }
+    }
+  } catch (err) {
+    console.warn("Failed to auto-sync guarantor to biodata table:", err)
+  }
+
+  return fromGuarantorRecord(rows[0])
+}
+
+export async function getGuarantorsByStaffUid(staffUid: string): Promise<GuarantorRecord[]> {
+  await ready()
+  const upper = staffUid.trim().toUpperCase()
+  const prefixed = upper.startsWith("TR3G-STF-") ? upper : `TR3G-STF-${upper}`
+  const rows = await sql`
+    SELECT * FROM guarantors 
+    WHERE UPPER(TRIM(staff_uid)) = ${upper} OR UPPER(TRIM(staff_uid)) = ${prefixed}
+    ORDER BY created_at ASC
+  `
+  return rows.map(fromGuarantorRecord)
+}
+
+export async function getGuarantorById(id: string): Promise<GuarantorRecord | null> {
+  await ready()
+  const rows = await sql`SELECT * FROM guarantors WHERE id = ${id} LIMIT 1`
+  if (!rows.length) return null
+  return fromGuarantorRecord(rows[0])
 }
 
 function fromAttendance(row: any): AttendanceRecord {

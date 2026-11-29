@@ -31,11 +31,17 @@ import { useAdminAuth } from "@/hooks/use-admin-auth"
 
 interface Guarantor {
   full_name: string
+  first_name?: string
+  last_name?: string
   email: string
   phone: string
   passport?: string
   signature_url?: string
   address: string
+  state?: string
+  lga?: string
+  relationship?: string
+  occupation?: string
 }
 
 interface BioDataRecord {
@@ -686,7 +692,18 @@ export default function AdminBioDataDetailPage() {
               </div>
             </div>
 
-            <div className="font-mono text-xs pt-1 border-t rule">
+            <div className="font-mono text-xs pt-1 border-t rule space-y-1">
+              {(record.guarantor_1?.relationship || record.guarantor_1?.occupation) && (
+                <p className="text-[var(--brass)] text-[11px]">
+                  {record.guarantor_1.occupation ? `${record.guarantor_1.occupation} • ` : ""}
+                  {record.guarantor_1.relationship || ""}
+                </p>
+              )}
+              {(record.guarantor_1?.state || record.guarantor_1?.lga) && (
+                <p className="text-[var(--muted-custom)] text-[11px]">
+                  Location: {record.guarantor_1.lga ? `${record.guarantor_1.lga}, ` : ""}{record.guarantor_1.state || ""}
+                </p>
+              )}
               <span className="text-[var(--muted-custom)] block text-[11px]">Address:</span>
               <p className="text-[var(--ink)] text-xs">
                 {record.guarantor_1?.address || "Not provided"}
@@ -748,7 +765,18 @@ export default function AdminBioDataDetailPage() {
               </div>
             </div>
 
-            <div className="font-mono text-xs pt-1 border-t rule">
+            <div className="font-mono text-xs pt-1 border-t rule space-y-1">
+              {(record.guarantor_2?.relationship || record.guarantor_2?.occupation) && (
+                <p className="text-[var(--brass)] text-[11px]">
+                  {record.guarantor_2.occupation ? `${record.guarantor_2.occupation} • ` : ""}
+                  {record.guarantor_2.relationship || ""}
+                </p>
+              )}
+              {(record.guarantor_2?.state || record.guarantor_2?.lga) && (
+                <p className="text-[var(--muted-custom)] text-[11px]">
+                  Location: {record.guarantor_2.lga ? `${record.guarantor_2.lga}, ` : ""}{record.guarantor_2.state || ""}
+                </p>
+              )}
               <span className="text-[var(--muted-custom)] block text-[11px]">Address:</span>
               <p className="text-[var(--ink)] text-xs">
                 {record.guarantor_2?.address || "Not provided"}

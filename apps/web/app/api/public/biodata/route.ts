@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createBioData, saveImageBytes } from "@/lib/db"
 import { uploadToCloudinary } from "@/lib/cloudinary"
+import { sendBioDataSubmittedEmail } from "@/lib/brevo"
 
 async function uploadFileHelper(file: File | null, prefix: string): Promise<string> {
   if (!file || file.size === 0) return ""
@@ -194,6 +195,22 @@ export async function POST(request: NextRequest) {
       id_card_back_url: idCardBackUrl,
       status: "pending",
     })
+
+    // Dispatch confirmation email to staff with personalized guarantor form link
+    const origin = request.nextUrl.origin || process.env.NEXT_PUBLIC_APP_URL || "https://tr3-g.com.ng"
+    try {
+      await sendBioDataSubmittedEmail({
+        toEmail: created.email,
+        toName: `${created.first_name} ${created.last_name}`,
+        staffUid: created.staff_uid,
+        designation: created.designation,
+        department: created.department,
+        workstation: created.workstation,
+        baseUrl: origin,
+      })
+    } catch (mailErr) {
+      console.warn("Failed to dispatch BioData confirmation email:", mailErr)
+    }
 
     return NextResponse.json(
       {

@@ -19,6 +19,7 @@ import {
   GraduationCap,
   ShieldCheck,
   Landmark,
+  Copy,
 } from "lucide-react"
 import { NIGERIA_STATES, getLgasForState } from "@/lib/nigeria-states"
 import { NIGERIAN_BANKS } from "@/lib/nigeria-banks"
@@ -48,21 +49,7 @@ export default function PublicBioDataCreatePage() {
   const [currentAddress, setCurrentAddress] = React.useState("")
   const [country, setCountry] = React.useState("Nigeria")
 
-  // Guarantor 1
-  const [g1Name, setG1Name] = React.useState("")
-  const [g1Email, setG1Email] = React.useState("")
-  const [g1Phone, setG1Phone] = React.useState("")
-  const [g1Address, setG1Address] = React.useState("")
-  const [g1Passport, setG1Passport] = React.useState<File | null>(null)
-  const [g1Signature, setG1Signature] = React.useState<File | null>(null)
 
-  // Guarantor 2
-  const [g2Name, setG2Name] = React.useState("")
-  const [g2Email, setG2Email] = React.useState("")
-  const [g2Phone, setG2Phone] = React.useState("")
-  const [g2Address, setG2Address] = React.useState("")
-  const [g2Passport, setG2Passport] = React.useState<File | null>(null)
-  const [g2Signature, setG2Signature] = React.useState<File | null>(null)
 
   // Identification & Credentials
   const [nin, setNin] = React.useState("")
@@ -146,20 +133,6 @@ export default function PublicBioDataCreatePage() {
       if (idFrontFile) formData.append("id_card_front", idFrontFile)
       if (idBackFile) formData.append("id_card_back", idBackFile)
 
-      // Guarantors
-      formData.append("guarantor_1_name", g1Name.trim())
-      formData.append("guarantor_1_email", g1Email.trim())
-      formData.append("guarantor_1_phone", g1Phone.trim())
-      formData.append("guarantor_1_address", g1Address.trim())
-      if (g1Passport) formData.append("guarantor_1_passport", g1Passport)
-      if (g1Signature) formData.append("guarantor_1_signature", g1Signature)
-
-      formData.append("guarantor_2_name", g2Name.trim())
-      formData.append("guarantor_2_email", g2Email.trim())
-      formData.append("guarantor_2_phone", g2Phone.trim())
-      formData.append("guarantor_2_address", g2Address.trim())
-      if (g2Passport) formData.append("guarantor_2_passport", g2Passport)
-      if (g2Signature) formData.append("guarantor_2_signature", g2Signature)
 
       // Identification
       formData.append("identification_nin", nin.trim())
@@ -236,6 +209,43 @@ export default function PublicBioDataCreatePage() {
             <p className="mt-2 text-[11px] text-[var(--muted-custom)] font-mono">
               Please preserve this reference for internal records, workstation allocation, and compliance audits.
             </p>
+          </div>
+
+          {/* Next Step: Guarantor Attestation Card */}
+          <div className="my-8 rounded-lg border border-[var(--brass)]/40 bg-[var(--surface-2)] p-6 text-left max-w-lg mx-auto space-y-4">
+            <div className="flex items-center gap-2 text-[var(--brass)] font-mono text-xs font-bold uppercase tracking-wider">
+              <Users className="h-4 w-4" />
+              <span>Next Step: Guarantor Attestation</span>
+            </div>
+            <p className="text-xs text-[var(--muted-custom)] leading-relaxed">
+              A confirmation email has been dispatched to <strong className="text-[var(--ink)]">{email}</strong> containing your Staff ID and the link to the Guarantor Form. Please forward this link to your two designated guarantors:
+            </p>
+            <div className="rounded border rule bg-[var(--bg)] p-3 font-mono text-xs text-emerald-400 select-all break-all">
+              {typeof window !== "undefined"
+                ? `${window.location.origin}/guarantor-form?staff_id=${submittedUid}`
+                : `/guarantor-form?staff_id=${submittedUid}`}
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  const url = `${window.location.origin}/guarantor-form?staff_id=${submittedUid}`
+                  navigator.clipboard?.writeText(url)
+                  alert("Guarantor form link copied to clipboard!")
+                }}
+                className="btn-outline flex-1 py-2 text-xs font-mono justify-center flex items-center gap-2"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                Copy Guarantor Link
+              </button>
+              <Link
+                href={`/guarantor-form?staff_id=${submittedUid}`}
+                target="_blank"
+                className="btn-brass flex-1 py-2 text-xs font-mono justify-center flex items-center gap-2"
+              >
+                Open Form &rarr;
+              </Link>
+            </div>
           </div>
 
           <div className="flex justify-center gap-4">
@@ -615,212 +625,13 @@ export default function PublicBioDataCreatePage() {
           </div>
         </section>
 
-        {/* 3. GUARANTORS */}
-        <section className="rounded-lg border rule bg-[var(--surface)] p-6 sm:p-8 space-y-6">
-          <div className="flex items-center gap-3 border-b rule pb-4">
-            <Users className="h-5 w-5 brass-text shrink-0" />
-            <div>
-              <h2 className="font-display text-xl font-bold text-[var(--ink)]">
-                3. Guarantors (Optional)
-              </h2>
-              <p className="text-xs text-[var(--muted-custom)]">
-                Provide credentials, contact information, and passport photographs for up to two guarantors (optional).
-              </p>
-            </div>
-          </div>
-
-          {/* Guarantor 1 */}
-          <div className="rounded border rule bg-[var(--surface-2)] p-5 space-y-4">
-            <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--brass)]">
-              Guarantor 1
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  value={g1Name}
-                  onChange={(e) => setG1Name(e.target.value)}
-                  placeholder="Guarantor full name"
-                  className="w-full rounded border rule bg-[var(--bg)] px-3 py-1.5 text-xs text-[var(--ink)] outline-none focus:border-[var(--brass)]"
-                />
-              </div>
-              <div>
-                <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  value={g1Email}
-                  onChange={(e) => setG1Email(e.target.value)}
-                  placeholder="guarantor1@example.com"
-                  className="w-full rounded border rule bg-[var(--bg)] px-3 py-1.5 text-xs text-[var(--ink)] outline-none focus:border-[var(--brass)]"
-                />
-              </div>
-              <div>
-                <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                  Phone Number
-                </label>
-                <input
-                  type="tel"
-                  value={g1Phone}
-                  onChange={(e) => setG1Phone(e.target.value)}
-                  placeholder="+234..."
-                  className="w-full rounded border rule bg-[var(--bg)] px-3 py-1.5 text-xs text-[var(--ink)] outline-none focus:border-[var(--brass)]"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                Residential / Office Address
-              </label>
-              <input
-                type="text"
-                value={g1Address}
-                onChange={(e) => setG1Address(e.target.value)}
-                placeholder="Address of guarantor 1"
-                className="w-full rounded border rule bg-[var(--bg)] px-3 py-1.5 text-xs text-[var(--ink)] outline-none focus:border-[var(--brass)]"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                  Guarantor 1 Passport Photograph
-                </label>
-                <label className="btn-outline flex cursor-pointer items-center gap-2 rounded px-3 py-1.5 font-mono text-xs">
-                  <Upload className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{g1Passport ? g1Passport.name : "Upload Guarantor 1 Photo"}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => setG1Passport(e.target.files?.[0] || null)}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-
-              <div>
-                <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                  Guarantor 1 Signature (File Upload)
-                </label>
-                <label className="btn-outline flex cursor-pointer items-center gap-2 rounded px-3 py-1.5 font-mono text-xs">
-                  <Upload className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{g1Signature ? g1Signature.name : "Upload Guarantor 1 Signature"}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => setG1Signature(e.target.files?.[0] || null)}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-            </div>
-          </div>
-
-          {/* Guarantor 2 */}
-          <div className="rounded border rule bg-[var(--surface-2)] p-5 space-y-4">
-            <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--brass)]">
-              Guarantor 2
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  value={g2Name}
-                  onChange={(e) => setG2Name(e.target.value)}
-                  placeholder="Guarantor full name"
-                  className="w-full rounded border rule bg-[var(--bg)] px-3 py-1.5 text-xs text-[var(--ink)] outline-none focus:border-[var(--brass)]"
-                />
-              </div>
-              <div>
-                <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  value={g2Email}
-                  onChange={(e) => setG2Email(e.target.value)}
-                  placeholder="guarantor2@example.com"
-                  className="w-full rounded border rule bg-[var(--bg)] px-3 py-1.5 text-xs text-[var(--ink)] outline-none focus:border-[var(--brass)]"
-                />
-              </div>
-              <div>
-                <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                  Phone Number
-                </label>
-                <input
-                  type="tel"
-                  value={g2Phone}
-                  onChange={(e) => setG2Phone(e.target.value)}
-                  placeholder="+234..."
-                  className="w-full rounded border rule bg-[var(--bg)] px-3 py-1.5 text-xs text-[var(--ink)] outline-none focus:border-[var(--brass)]"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                Residential / Office Address
-              </label>
-              <input
-                type="text"
-                value={g2Address}
-                onChange={(e) => setG2Address(e.target.value)}
-                placeholder="Address of guarantor 2"
-                className="w-full rounded border rule bg-[var(--bg)] px-3 py-1.5 text-xs text-[var(--ink)] outline-none focus:border-[var(--brass)]"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                  Guarantor 2 Passport Photograph
-                </label>
-                <label className="btn-outline flex cursor-pointer items-center gap-2 rounded px-3 py-1.5 font-mono text-xs">
-                  <Upload className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{g2Passport ? g2Passport.name : "Upload Guarantor 2 Photo"}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => setG2Passport(e.target.files?.[0] || null)}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-
-              <div>
-                <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                  Guarantor 2 Signature (File Upload)
-                </label>
-                <label className="btn-outline flex cursor-pointer items-center gap-2 rounded px-3 py-1.5 font-mono text-xs">
-                  <Upload className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{g2Signature ? g2Signature.name : "Upload Guarantor 2 Signature"}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => setG2Signature(e.target.files?.[0] || null)}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 4. IDENTIFICATION & NIN */}
+        {/* 3. IDENTIFICATION & NIN */}
         <section className="rounded-lg border rule bg-[var(--surface)] p-6 sm:p-8 space-y-6">
           <div className="flex items-center gap-3 border-b rule pb-4">
             <CreditCard className="h-5 w-5 brass-text shrink-0" />
             <div>
               <h2 className="font-display text-xl font-bold text-[var(--ink)]">
-                4. Identity & Verification Documents
+                3. Identity & Verification Documents
               </h2>
               <p className="text-xs text-[var(--muted-custom)]">
                 National Identity Number (NIN) and government ID card front and back scans.
@@ -877,13 +688,13 @@ export default function PublicBioDataCreatePage() {
           </div>
         </section>
 
-        {/* 5. INSTITUTIONAL PLACEMENT */}
+        {/* 4. INSTITUTIONAL PLACEMENT */}
         <section className="rounded-lg border rule bg-[var(--surface)] p-6 sm:p-8 space-y-6">
           <div className="flex items-center gap-3 border-b rule pb-4">
             <Briefcase className="h-5 w-5 brass-text shrink-0" />
             <div>
               <h2 className="font-display text-xl font-bold text-[var(--ink)]">
-                5. Institutional Placement & Workstation (Optional)
+                4. Institutional Placement & Workstation (Optional)
               </h2>
               <p className="text-xs text-[var(--muted-custom)]">
                 Designation, operating department, company email, and workstation (all fields optional).
@@ -961,13 +772,13 @@ export default function PublicBioDataCreatePage() {
           </div>
         </section>
 
-        {/* 6. EDUCATIONAL BACKGROUND */}
+        {/* 5. EDUCATIONAL BACKGROUND */}
         <section className="rounded-lg border rule bg-[var(--surface)] p-6 sm:p-8 space-y-6">
           <div className="flex items-center gap-3 border-b rule pb-4">
             <GraduationCap className="h-5 w-5 brass-text shrink-0" />
             <div>
               <h2 className="font-display text-xl font-bold text-[var(--ink)]">
-                6. Educational Background
+                5. Educational Background
               </h2>
               <p className="text-xs text-[var(--muted-custom)]">
                 Highest qualification attained, institution name, location, and years spent.
@@ -1090,13 +901,13 @@ export default function PublicBioDataCreatePage() {
           </div>
         </section>
 
-        {/* 7. BANK & SETTLEMENT INFORMATION */}
+        {/* 6. BANK & SETTLEMENT INFORMATION */}
         <section className="rounded-lg border rule bg-[var(--surface)] p-6 sm:p-8 space-y-6">
           <div className="flex items-center gap-3 border-b rule pb-4">
             <Landmark className="h-5 w-5 brass-text shrink-0" />
             <div>
               <h2 className="font-display text-xl font-bold text-[var(--ink)]">
-                7. Bank & Settlement Information
+                6. Bank & Settlement Information
               </h2>
               <p className="text-xs text-[var(--muted-custom)]">
                 Official banking details for corporate payroll, disbursements, and financial compliance.
@@ -1170,13 +981,13 @@ export default function PublicBioDataCreatePage() {
           </div>
         </section>
 
-        {/* 8. ATTESTATION & CONSENT */}
+        {/* 7. ATTESTATION & CONSENT */}
         <section className="rounded-lg border border-[var(--brass)]/30 bg-[var(--surface)] p-6 sm:p-8 space-y-5 shadow-lg">
           <div className="flex items-center gap-3 border-b rule pb-4">
             <ShieldCheck className="h-5 w-5 text-emerald-400 shrink-0" />
             <div>
               <h2 className="font-display text-xl font-bold text-[var(--ink)]">
-                8. Attestation & Legal Consent
+                7. Attestation & Legal Consent
               </h2>
               <p className="text-xs text-[var(--muted-custom)]">
                 Mandatory verification declaration and personal data processing authorization.
