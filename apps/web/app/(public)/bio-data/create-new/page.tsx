@@ -615,16 +615,16 @@ export default function PublicBioDataCreatePage() {
           </div>
         </section>
 
-        {/* 3. TWO GUARANTORS */}
+        {/* 3. GUARANTORS */}
         <section className="rounded-lg border rule bg-[var(--surface)] p-6 sm:p-8 space-y-6">
           <div className="flex items-center gap-3 border-b rule pb-4">
             <Users className="h-5 w-5 brass-text shrink-0" />
             <div>
               <h2 className="font-display text-xl font-bold text-[var(--ink)]">
-                3. Guarantors (Two Required)
+                3. Guarantors (Optional)
               </h2>
               <p className="text-xs text-[var(--muted-custom)]">
-                Provide credentials, contact information, and passport photographs for two professional or civic guarantors.
+                Provide credentials, contact information, and passport photographs for up to two guarantors (optional).
               </p>
             </div>
           </div>
@@ -637,11 +637,10 @@ export default function PublicBioDataCreatePage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                  Full Name *
+                  Full Name
                 </label>
                 <input
                   type="text"
-                  required
                   value={g1Name}
                   onChange={(e) => setG1Name(e.target.value)}
                   placeholder="Guarantor full name"
@@ -650,11 +649,10 @@ export default function PublicBioDataCreatePage() {
               </div>
               <div>
                 <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                  Email Address *
+                  Email Address
                 </label>
                 <input
                   type="email"
-                  required
                   value={g1Email}
                   onChange={(e) => setG1Email(e.target.value)}
                   placeholder="guarantor1@example.com"
@@ -663,11 +661,10 @@ export default function PublicBioDataCreatePage() {
               </div>
               <div>
                 <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                  Phone Number *
+                  Phone Number
                 </label>
                 <input
                   type="tel"
-                  required
                   value={g1Phone}
                   onChange={(e) => setG1Phone(e.target.value)}
                   placeholder="+234..."
@@ -678,11 +675,10 @@ export default function PublicBioDataCreatePage() {
 
             <div>
               <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                Residential / Office Address *
+                Residential / Office Address
               </label>
               <input
                 type="text"
-                required
                 value={g1Address}
                 onChange={(e) => setG1Address(e.target.value)}
                 placeholder="Address of guarantor 1"
@@ -733,11 +729,10 @@ export default function PublicBioDataCreatePage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                  Full Name *
+                  Full Name
                 </label>
                 <input
                   type="text"
-                  required
                   value={g2Name}
                   onChange={(e) => setG2Name(e.target.value)}
                   placeholder="Guarantor full name"
@@ -746,11 +741,10 @@ export default function PublicBioDataCreatePage() {
               </div>
               <div>
                 <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                  Email Address *
+                  Email Address
                 </label>
                 <input
                   type="email"
-                  required
                   value={g2Email}
                   onChange={(e) => setG2Email(e.target.value)}
                   placeholder="guarantor2@example.com"
@@ -759,11 +753,10 @@ export default function PublicBioDataCreatePage() {
               </div>
               <div>
                 <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                  Phone Number *
+                  Phone Number
                 </label>
                 <input
                   type="tel"
-                  required
                   value={g2Phone}
                   onChange={(e) => setG2Phone(e.target.value)}
                   placeholder="+234..."
@@ -774,11 +767,10 @@ export default function PublicBioDataCreatePage() {
 
             <div>
               <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                Residential / Office Address *
+                Residential / Office Address
               </label>
               <input
                 type="text"
-                required
                 value={g2Address}
                 onChange={(e) => setG2Address(e.target.value)}
                 placeholder="Address of guarantor 2"

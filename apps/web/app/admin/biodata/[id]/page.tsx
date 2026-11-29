@@ -642,7 +642,7 @@ export default function AdminBioDataDetailPage() {
         <div className="flex items-center gap-2 border-b rule pb-3">
           <Users className="h-4 w-4 text-[var(--brass)]" />
           <h3 className="font-heading text-sm font-semibold uppercase tracking-wider text-[var(--ink)]">
-            Verified Guarantors (Two Required)
+            Guarantors (Optional)
           </h3>
         </div>
 

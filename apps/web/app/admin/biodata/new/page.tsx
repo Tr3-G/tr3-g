@@ -340,7 +340,7 @@ export default function AdminBioDataNewPage() {
             Enroll New Staff BioData
           </h1>
           <p className="font-mono text-xs text-[var(--muted-custom)]">
-            Create an official personnel profile with guarantors, identity proof, and auto-generated Staff UID.
+            Create an official personnel profile with personnel details, educational background, and verified credentials.
           </p>
         </div>
       </div>
