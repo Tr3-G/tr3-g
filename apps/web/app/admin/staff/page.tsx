@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import {
   ShieldCheck,
   UserPlus,
@@ -211,13 +212,13 @@ export default function AdminStaffPage() {
           </p>
         </div>
         {canCreate && (
-          <button
-            onClick={() => setShowAddModal(true)}
+          <Link
+            href="/admin/staff/new"
             className="btn-brass inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold"
           >
             <UserPlus className="h-4 w-4" />
             <span>Add Staff Member</span>
-          </button>
+          </Link>
         )}
       </div>
 

@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { Briefcase, Plus, Edit2, Trash2, CheckCircle2, XCircle } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
 
@@ -111,17 +112,13 @@ export default function AdminServicesPage() {
           </p>
         </div>
         {canCreate && (
-          <button
-            onClick={() => {
-              setEditingItem(null)
-              setForm({ title: "", icon: "code", description: "", sort_order: items.length, active: true })
-              setShowAdd(true)
-            }}
+          <Link
+            href="/admin/services/new"
             className="btn-brass inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold"
           >
             <Plus className="h-4 w-4" />
             <span>Add Service</span>
-          </button>
+          </Link>
         )}
       </div>
 

@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import {
   Images,
   Plus,
@@ -219,24 +220,13 @@ export default function AdminGalleryPage() {
         </div>
 
         {canCreate && (
-          <button
-            onClick={() => {
-              setEditingItem(null)
-              setForm({
-                title: "",
-                description: "",
-                media_url: "",
-                media_type: "image",
-                is_public: true,
-                sort_order: items.length,
-              })
-              setShowModal(true)
-            }}
+          <Link
+            href="/admin/gallery/new"
             className="btn-brass inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold"
           >
             <Plus className="h-4 w-4" />
             <span>Upload Media</span>
-          </button>
+          </Link>
         )}
       </div>
 
