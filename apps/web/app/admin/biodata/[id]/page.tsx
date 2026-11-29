@@ -33,6 +33,7 @@ interface Guarantor {
   email: string
   phone: string
   passport?: string
+  signature_url?: string
   address: string
 }
 
@@ -49,6 +50,7 @@ interface BioDataRecord {
   gender?: string
   disability?: string
   passport?: string
+  signature_url?: string
   guarantor_1?: Guarantor
   guarantor_2?: Guarantor
   identification_nin?: string
@@ -534,7 +536,7 @@ export default function AdminBioDataDetailPage() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-2">
           {/* ID Front */}
           <div className="space-y-2">
             <span className="font-mono text-xs text-[var(--muted-custom)] block">
@@ -596,6 +598,37 @@ export default function AdminBioDataDetailPage() {
               </div>
             )}
           </div>
+
+          {/* Official Signature */}
+          <div className="space-y-2 sm:col-span-2 lg:col-span-1">
+            <span className="font-mono text-xs text-[var(--muted-custom)] block">
+              Applicant Official Signature
+            </span>
+            {record.signature_url ? (
+              <div className="overflow-hidden rounded-lg border rule bg-[var(--bg)]">
+                <img
+                  src={record.signature_url}
+                  alt="Applicant Official Signature"
+                  className="w-full max-h-72 object-contain bg-white/5 p-2"
+                />
+                <div className="p-2 text-right">
+                  <a
+                    href={record.signature_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--brass)] hover:underline"
+                  >
+                    <ExternalLink className="h-3 w-3" />
+                    <span>View Full Size</span>
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <div className="flex h-40 items-center justify-center rounded-lg border-2 border-dashed rule bg-[var(--bg)] font-mono text-xs text-[var(--muted-custom)]">
+                No signature uploaded
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -654,6 +687,21 @@ export default function AdminBioDataDetailPage() {
                 {record.guarantor_1?.address || "Not provided"}
               </p>
             </div>
+
+            {record.guarantor_1?.signature_url && (
+              <div className="font-mono text-xs pt-1 border-t rule">
+                <span className="text-[var(--muted-custom)] block text-[11px] mb-1">
+                  Guarantor Signature:
+                </span>
+                <div className="rounded border rule bg-[var(--surface)] p-1 inline-block">
+                  <img
+                    src={record.guarantor_1.signature_url}
+                    alt="Guarantor 1 Signature"
+                    className="h-9 max-w-[130px] object-contain"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Guarantor 2 */}
@@ -701,6 +749,21 @@ export default function AdminBioDataDetailPage() {
                 {record.guarantor_2?.address || "Not provided"}
               </p>
             </div>
+
+            {record.guarantor_2?.signature_url && (
+              <div className="font-mono text-xs pt-1 border-t rule">
+                <span className="text-[var(--muted-custom)] block text-[11px] mb-1">
+                  Guarantor Signature:
+                </span>
+                <div className="rounded border rule bg-[var(--surface)] p-1 inline-block">
+                  <img
+                    src={record.guarantor_2.signature_url}
+                    alt="Guarantor 2 Signature"
+                    className="h-9 max-w-[130px] object-contain"
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

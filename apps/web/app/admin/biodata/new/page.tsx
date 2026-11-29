@@ -87,6 +87,9 @@ export default function AdminBioDataNewPage() {
   const [passportFile, setPassportFile] = React.useState<File | null>(null)
   const [passportPreview, setPassportPreview] = React.useState<string | null>(null)
 
+  const [signatureFile, setSignatureFile] = React.useState<File | null>(null)
+  const [signaturePreview, setSignaturePreview] = React.useState<string | null>(null)
+
   const [idFrontFile, setIdFrontFile] = React.useState<File | null>(null)
   const [idFrontPreview, setIdFrontPreview] = React.useState<string | null>(null)
 
@@ -96,8 +99,14 @@ export default function AdminBioDataNewPage() {
   const [g1PassportFile, setG1PassportFile] = React.useState<File | null>(null)
   const [g1PassportPreview, setG1PassportPreview] = React.useState<string | null>(null)
 
+  const [g1SignatureFile, setG1SignatureFile] = React.useState<File | null>(null)
+  const [g1SignaturePreview, setG1SignaturePreview] = React.useState<string | null>(null)
+
   const [g2PassportFile, setG2PassportFile] = React.useState<File | null>(null)
   const [g2PassportPreview, setG2PassportPreview] = React.useState<string | null>(null)
+
+  const [g2SignatureFile, setG2SignatureFile] = React.useState<File | null>(null)
+  const [g2SignaturePreview, setG2SignaturePreview] = React.useState<string | null>(null)
 
   const handleFileChange = (
     file: File | null,
@@ -189,10 +198,13 @@ export default function AdminBioDataNewPage() {
 
       // File uploads
       if (passportFile) fd.append("passport", passportFile)
+      if (signatureFile) fd.append("signature", signatureFile)
       if (idFrontFile) fd.append("id_card_front", idFrontFile)
       if (idBackFile) fd.append("id_card_back", idBackFile)
       if (g1PassportFile) fd.append("guarantor_1_passport", g1PassportFile)
+      if (g1SignatureFile) fd.append("guarantor_1_signature", g1SignatureFile)
       if (g2PassportFile) fd.append("guarantor_2_passport", g2PassportFile)
+      if (g2SignatureFile) fd.append("guarantor_2_signature", g2SignatureFile)
 
       const res = await fetch("/api/public/biodata", {
         method: "POST",
@@ -237,7 +249,7 @@ export default function AdminBioDataNewPage() {
 
           <div className="rounded-xl border border-[var(--brass)]/30 bg-[var(--brass)]/10 p-5 font-mono">
             <span className="text-xs uppercase text-[var(--muted-custom)] block">
-              Assigned Staff UID
+              Enrollment Reference Code
             </span>
             <div className="mt-1 text-2xl font-bold tracking-wider text-[var(--brass)]">
               {createdRecord.staff_uid}
@@ -268,10 +280,20 @@ export default function AdminBioDataNewPage() {
                 setDepartment("")
                 setPassportFile(null)
                 setPassportPreview(null)
+                setSignatureFile(null)
+                setSignaturePreview(null)
                 setIdFrontFile(null)
                 setIdFrontPreview(null)
                 setIdBackFile(null)
                 setIdBackPreview(null)
+                setG1PassportFile(null)
+                setG1PassportPreview(null)
+                setG1SignatureFile(null)
+                setG1SignaturePreview(null)
+                setG2PassportFile(null)
+                setG2PassportPreview(null)
+                setG2SignatureFile(null)
+                setG2SignaturePreview(null)
               }}
               className="flex items-center gap-1.5 rounded-lg border rule bg-[var(--bg)] px-5 py-2.5 font-mono text-xs text-[var(--ink)] hover:border-[var(--brass)] transition-colors"
             >
@@ -485,6 +507,38 @@ export default function AdminBioDataNewPage() {
                       e.target.files?.[0] || null,
                       setPassportFile,
                       setPassportPreview
+                    )
+                  }
+                  className="font-mono text-xs text-[var(--muted-custom)] file:mr-3 file:rounded file:border-0 file:bg-[var(--brass)]/15 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[var(--brass)] hover:file:bg-[var(--brass)]/25 cursor-pointer"
+                />
+              </div>
+            </div>
+
+            {/* Applicant Signature */}
+            <div className="sm:col-span-3 pt-2">
+              <label className="block text-[var(--muted-custom)] mb-1">
+                Applicant Signature (Image upload)
+              </label>
+              <div className="flex items-center gap-4">
+                {signaturePreview ? (
+                  <img
+                    src={signaturePreview}
+                    alt="Signature Preview"
+                    className="h-12 w-32 rounded-lg object-contain border-2 border-[var(--brass)] bg-white/5"
+                  />
+                ) : (
+                  <div className="h-12 w-32 rounded-lg border-2 border-dashed rule flex items-center justify-center text-[var(--muted-custom)] text-[11px] font-mono">
+                    No Signature
+                  </div>
+                )}
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) =>
+                    handleFileChange(
+                      e.target.files?.[0] || null,
+                      setSignatureFile,
+                      setSignaturePreview
                     )
                   }
                   className="font-mono text-xs text-[var(--muted-custom)] file:mr-3 file:rounded file:border-0 file:bg-[var(--brass)]/15 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[var(--brass)] hover:file:bg-[var(--brass)]/25 cursor-pointer"
@@ -855,6 +909,33 @@ export default function AdminBioDataNewPage() {
                   />
                 </div>
               </div>
+
+              <div>
+                <label className="block text-[var(--muted-custom)] mb-1">
+                  Guarantor 1 Signature
+                </label>
+                <div className="flex items-center gap-2">
+                  {g1SignaturePreview && (
+                    <img
+                      src={g1SignaturePreview}
+                      alt="G1 Signature"
+                      className="h-10 w-24 rounded object-contain border rule bg-white/5"
+                    />
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) =>
+                      handleFileChange(
+                        e.target.files?.[0] || null,
+                        setG1SignatureFile,
+                        setG1SignaturePreview
+                      )
+                    }
+                    className="font-mono text-[11px] text-[var(--muted-custom)] file:mr-2 file:rounded file:border-0 file:bg-[var(--brass)]/15 file:px-2 file:py-1 file:text-[11px] file:text-[var(--brass)] cursor-pointer"
+                  />
+                </div>
+              </div>
             </div>
 
             {/* Guarantor 2 */}
@@ -935,6 +1016,33 @@ export default function AdminBioDataNewPage() {
                         e.target.files?.[0] || null,
                         setG2PassportFile,
                         setG2PassportPreview
+                      )
+                    }
+                    className="font-mono text-[11px] text-[var(--muted-custom)] file:mr-2 file:rounded file:border-0 file:bg-[var(--brass)]/15 file:px-2 file:py-1 file:text-[11px] file:text-[var(--brass)] cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[var(--muted-custom)] mb-1">
+                  Guarantor 2 Signature
+                </label>
+                <div className="flex items-center gap-2">
+                  {g2SignaturePreview && (
+                    <img
+                      src={g2SignaturePreview}
+                      alt="G2 Signature"
+                      className="h-10 w-24 rounded object-contain border rule bg-white/5"
+                    />
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) =>
+                      handleFileChange(
+                        e.target.files?.[0] || null,
+                        setG2SignatureFile,
+                        setG2SignaturePreview
                       )
                     }
                     className="font-mono text-[11px] text-[var(--muted-custom)] file:mr-2 file:rounded file:border-0 file:bg-[var(--brass)]/15 file:px-2 file:py-1 file:text-[11px] file:text-[var(--brass)] cursor-pointer"

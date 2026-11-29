@@ -39,8 +39,11 @@ export async function POST(request: NextRequest) {
 
     let bodyData: any = {}
     let passportUrl = ""
+    let signatureUrl = ""
     let guarantor1PassportUrl = ""
+    let guarantor1SignatureUrl = ""
     let guarantor2PassportUrl = ""
+    let guarantor2SignatureUrl = ""
     let idCardFrontUrl = ""
     let idCardBackUrl = ""
 
@@ -49,22 +52,31 @@ export async function POST(request: NextRequest) {
 
       // Handle file uploads
       const passportFile = formData.get("passport") as File | null
+      const signatureFile = (formData.get("signature") || formData.get("personal_signature")) as File | null
       const g1PassportFile = formData.get("guarantor_1_passport") as File | null
+      const g1SignatureFile = (formData.get("guarantor_1_signature") || formData.get("g1_signature")) as File | null
       const g2PassportFile = formData.get("guarantor_2_passport") as File | null
+      const g2SignatureFile = (formData.get("guarantor_2_signature") || formData.get("g2_signature")) as File | null
       const idFrontFile = formData.get("id_card_front") as File | null
       const idBackFile = formData.get("id_card_back") as File | null
 
-      const [pUrl, g1Url, g2Url, idFUrl, idBUrl] = await Promise.all([
+      const [pUrl, sUrl, g1Url, g1SUrl, g2Url, g2SUrl, idFUrl, idBUrl] = await Promise.all([
         uploadFileHelper(passportFile, "passport"),
+        uploadFileHelper(signatureFile, "signature"),
         uploadFileHelper(g1PassportFile, "g1_passport"),
+        uploadFileHelper(g1SignatureFile, "g1_signature"),
         uploadFileHelper(g2PassportFile, "g2_passport"),
+        uploadFileHelper(g2SignatureFile, "g2_signature"),
         uploadFileHelper(idFrontFile, "id_front"),
         uploadFileHelper(idBackFile, "id_back"),
       ])
 
       passportUrl = pUrl || (formData.get("passport_url") as string) || ""
+      signatureUrl = sUrl || (formData.get("signature_url") as string) || ""
       guarantor1PassportUrl = g1Url || (formData.get("guarantor_1_passport_url") as string) || ""
+      guarantor1SignatureUrl = g1SUrl || (formData.get("guarantor_1_signature_url") as string) || ""
       guarantor2PassportUrl = g2Url || (formData.get("guarantor_2_passport_url") as string) || ""
+      guarantor2SignatureUrl = g2SUrl || (formData.get("guarantor_2_signature_url") as string) || ""
       idCardFrontUrl = idFUrl || (formData.get("id_card_front_url") as string) || ""
       idCardBackUrl = idBUrl || (formData.get("id_card_back_url") as string) || ""
 
@@ -97,6 +109,7 @@ export async function POST(request: NextRequest) {
           phone: (formData.get("guarantor_1_phone") as string) || "",
           address: (formData.get("guarantor_1_address") as string) || "",
           passport_url: guarantor1PassportUrl,
+          signature_url: guarantor1SignatureUrl,
         },
         guarantor_2: {
           full_name: (formData.get("guarantor_2_name") as string) || "",
@@ -104,6 +117,7 @@ export async function POST(request: NextRequest) {
           phone: (formData.get("guarantor_2_phone") as string) || "",
           address: (formData.get("guarantor_2_address") as string) || "",
           passport_url: guarantor2PassportUrl,
+          signature_url: guarantor2SignatureUrl,
         },
 
         // Identification
@@ -147,6 +161,7 @@ export async function POST(request: NextRequest) {
     } else {
       bodyData = await request.json()
       passportUrl = bodyData.passport_url || ""
+      signatureUrl = bodyData.signature_url || ""
       idCardFrontUrl = bodyData.id_card_front_url || ""
       idCardBackUrl = bodyData.id_card_back_url || ""
     }
@@ -168,6 +183,7 @@ export async function POST(request: NextRequest) {
     const created = await createBioData({
       ...bodyData,
       passport_url: passportUrl,
+      signature_url: signatureUrl,
       id_card_front_url: idCardFrontUrl,
       id_card_back_url: idCardBackUrl,
       status: "pending",
