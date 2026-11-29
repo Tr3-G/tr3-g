@@ -26,6 +26,7 @@ import {
   GraduationCap,
   ShieldCheck,
   Landmark,
+  Loader2,
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
 
@@ -102,6 +103,7 @@ export default function AdminBioDataDetailPage() {
   const [success, setSuccess] = React.useState("")
   const [copied, setCopied] = React.useState(false)
   const [updatingIdCard, setUpdatingIdCard] = React.useState(false)
+  const [resendingEmail, setResendingEmail] = React.useState(false)
 
   const loadRecord = async () => {
     try {
@@ -188,6 +190,30 @@ export default function AdminBioDataDetailPage() {
     window.print()
   }
 
+  const handleResendEmail = async () => {
+    if (!record) return
+    try {
+      setResendingEmail(true)
+      setError("")
+      setSuccess("")
+      const res = await fetch("/api/admin/biodata/resend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: record.id }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to resend confirmation email")
+      }
+      setSuccess(data.message || `Confirmation email and guarantor link resent to ${record.email}`)
+      setTimeout(() => setSuccess(""), 5000)
+    } catch (err: any) {
+      setError(err.message || "Failed to resend confirmation email")
+    } finally {
+      setResendingEmail(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex h-96 items-center justify-center font-mono text-xs text-[var(--muted-custom)]">
@@ -249,6 +275,25 @@ export default function AdminBioDataDetailPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={handleResendEmail}
+            disabled={resendingEmail}
+            className="flex items-center gap-1.5 rounded border border-[var(--brass)]/40 bg-[var(--brass)]/10 px-3 py-1.5 font-mono text-xs text-[var(--brass)] hover:bg-[var(--brass)]/20 transition-colors disabled:opacity-50"
+            title="Resend enrollment confirmation and guarantor form link via email"
+          >
+            {resendingEmail ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Resending...</span>
+              </>
+            ) : (
+              <>
+                <Mail className="h-3.5 w-3.5" />
+                <span>Resend Email</span>
+              </>
+            )}
+          </button>
+
           <button
             onClick={copyUid}
             className="flex items-center gap-1.5 rounded border rule bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--ink)] hover:border-[var(--brass)] transition-colors"
