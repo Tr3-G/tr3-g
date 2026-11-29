@@ -36,6 +36,7 @@ export function SiteFooter() {
               <li><Link href="/solutions" className="hover:text-[var(--ink)] transition">Digital solutions</Link></li>
               <li><Link href="/stack" className="hover:text-[var(--ink)] transition">Technology stack</Link></li>
               <li><Link href="/about" className="hover:text-[var(--ink)] transition">Identity story</Link></li>
+              <li><Link href="/sitemap" className="hover:text-[var(--ink)] transition">Directory sitemap</Link></li>
             </ul>
           </div>
 
@@ -83,6 +84,9 @@ export function SiteFooter() {
         <div className="mt-14 border-t rule pt-8 flex flex-col md:flex-row items-center justify-between gap-4 font-mono text-[11px] muted-text uppercase tracking-wide">
           <p suppressHydrationWarning>© {currentYear} TR3-G Innovations Limited. All rights reserved.</p>
           <div className="flex gap-6">
+            <Link href="/sitemap" className="hover:text-[var(--ink)] transition">
+              Sitemap
+            </Link>
             <span className="hover:text-[var(--ink)] transition cursor-pointer">Privacy policy</span>
             <span className="hover:text-[var(--ink)] transition cursor-pointer">Terms of service</span>
             <span className="hover:text-[var(--ink)] transition cursor-pointer">Security core</span>
