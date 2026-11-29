@@ -18,9 +18,11 @@ import {
   Plus,
   GraduationCap,
   ShieldCheck,
+  Landmark,
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
 import { NIGERIA_STATES, getLgasForState } from "@/lib/nigeria-states"
+import { NIGERIAN_BANKS } from "@/lib/nigeria-banks"
 
 export default function AdminBioDataNewPage() {
   const router = useRouter()
@@ -65,6 +67,12 @@ export default function AdminBioDataNewPage() {
   const [educationLga, setEducationLga] = React.useState("")
   const [educationAddress, setEducationAddress] = React.useState("")
   const [yearsSpent, setYearsSpent] = React.useState("")
+
+  // Bank Information
+  const [bankName, setBankName] = React.useState("")
+  const [bankCode, setBankCode] = React.useState("")
+  const [accountNumber, setAccountNumber] = React.useState("")
+  const [accountName, setAccountName] = React.useState("")
 
   // Attestation & Consent
   const [consentAttestation, setConsentAttestation] = React.useState(true)
@@ -179,6 +187,12 @@ export default function AdminBioDataNewPage() {
       fd.append("education_address", educationAddress.trim())
       fd.append("years_spent", yearsSpent.trim())
 
+      // Bank Information
+      fd.append("bank_name", bankName.trim())
+      fd.append("bank_code", bankCode.trim())
+      fd.append("account_number", accountNumber.trim())
+      fd.append("account_name", accountName.trim())
+
       // Attestation & Consent
       fd.append("consent_attestation", consentAttestation ? "true" : "false")
 
@@ -279,6 +293,10 @@ export default function AdminBioDataNewPage() {
                 setReference("")
                 setDesignation("")
                 setDepartment("")
+                setBankName("")
+                setBankCode("")
+                setAccountNumber("")
+                setAccountName("")
                 setPassportFile(null)
                 setPassportPreview(null)
                 setSignatureFile(null)
@@ -1204,6 +1222,81 @@ export default function AdminBioDataNewPage() {
                 value={educationAddress}
                 onChange={(e) => setEducationAddress(e.target.value)}
                 placeholder="e.g. University Road, Akoka, Lagos"
+                className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Bank & Settlement Information */}
+        <div className="rounded-xl border rule bg-[var(--surface)] p-6 space-y-4">
+          <div className="flex items-center gap-2 border-b rule pb-3">
+            <Landmark className="h-5 w-5 text-[var(--brass)]" />
+            <h2 className="font-mono text-sm font-bold uppercase tracking-wider text-[var(--ink)]">
+              Bank & Settlement Information
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 font-mono text-xs">
+            <div>
+              <label className="block text-[var(--muted-custom)] mb-1">
+                Bank Name
+              </label>
+              <select
+                value={bankName}
+                onChange={(e) => {
+                  const selected = e.target.value
+                  setBankName(selected)
+                  const found = NIGERIAN_BANKS.find((b) => b.name === selected)
+                  setBankCode(found?.code || "")
+                }}
+                className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
+              >
+                <option value="">-- Select Bank Name --</option>
+                {NIGERIAN_BANKS.map((b) => (
+                  <option key={`${b.code}-${b.name}`} value={b.name}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[var(--muted-custom)] mb-1">
+                Bank Code / Sort Code
+              </label>
+              <input
+                type="text"
+                readOnly
+                value={bankCode}
+                placeholder="Auto-populated code"
+                className="w-full rounded-md border rule bg-[var(--bg)]/50 px-3 py-2 text-[var(--brass)] font-mono outline-none tracking-widest cursor-not-allowed"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[var(--muted-custom)] mb-1">
+                Account Number (NUBAN)
+              </label>
+              <input
+                type="text"
+                maxLength={10}
+                value={accountNumber}
+                onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, ""))}
+                placeholder="10-digit account number"
+                className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[var(--muted-custom)] mb-1">
+                Account Name
+              </label>
+              <input
+                type="text"
+                value={accountName}
+                onChange={(e) => setAccountName(e.target.value)}
+                placeholder="Official account name"
                 className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
               />
             </div>

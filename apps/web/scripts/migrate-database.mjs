@@ -188,6 +188,10 @@ async function runMigration() {
       education_address text NOT NULL DEFAULT '',
       years_spent text NOT NULL DEFAULT '',
       consent_attestation boolean NOT NULL DEFAULT false,
+      bank_name text NOT NULL DEFAULT '',
+      bank_code text NOT NULL DEFAULT '',
+      account_number text NOT NULL DEFAULT '',
+      account_name text NOT NULL DEFAULT '',
       status text NOT NULL DEFAULT 'pending',
       created_at timestamptz NOT NULL,
       updated_at timestamptz NOT NULL
@@ -293,6 +297,10 @@ async function runMigration() {
     ALTER TABLE biodata ADD COLUMN IF NOT EXISTS years_spent text NOT NULL DEFAULT '';
     ALTER TABLE biodata ADD COLUMN IF NOT EXISTS consent_attestation boolean NOT NULL DEFAULT false;
     ALTER TABLE biodata ADD COLUMN IF NOT EXISTS signature_url text NOT NULL DEFAULT '';
+    ALTER TABLE biodata ADD COLUMN IF NOT EXISTS bank_name text NOT NULL DEFAULT '';
+    ALTER TABLE biodata ADD COLUMN IF NOT EXISTS bank_code text NOT NULL DEFAULT '';
+    ALTER TABLE biodata ADD COLUMN IF NOT EXISTS account_number text NOT NULL DEFAULT '';
+    ALTER TABLE biodata ADD COLUMN IF NOT EXISTS account_name text NOT NULL DEFAULT '';
   `)
 
   console.log("✅ DDL schema execution finished successfully.\n")

@@ -151,6 +151,12 @@ export async function POST(request: NextRequest) {
           "",
         years_spent: (formData.get("years_spent") as string) || "",
 
+        // Bank Information
+        bank_name: (formData.get("bank_name") as string) || "",
+        bank_code: (formData.get("bank_code") as string) || "",
+        account_number: (formData.get("account_number") as string) || "",
+        account_name: (formData.get("account_name") as string) || "",
+
         // Attestation & Consent
         consent_attestation:
           formData.get("consent_attestation") === "true" ||

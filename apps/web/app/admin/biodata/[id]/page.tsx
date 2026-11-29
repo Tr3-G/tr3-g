@@ -25,6 +25,7 @@ import {
   Trash2,
   GraduationCap,
   ShieldCheck,
+  Landmark,
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
 
@@ -75,6 +76,10 @@ interface BioDataRecord {
   education_address?: string
   years_spent?: string
   consent_attestation?: boolean
+  bank_name?: string
+  bank_code?: string
+  account_number?: string
+  account_name?: string
   staff_uid: string
   created_at: string
 }
@@ -823,6 +828,46 @@ export default function AdminBioDataDetailPage() {
               <span className="text-[var(--muted-custom)] text-[11px] block">Institution Physical Address</span>
               <p className="text-[var(--ink)] font-medium truncate">
                 {record.education_address || "N/A"}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Bank & Settlement Information */}
+        <div className="rounded-xl border rule bg-[var(--surface)] p-6 space-y-4">
+          <div className="flex items-center gap-2 border-b rule pb-3">
+            <Landmark className="h-5 w-5 text-[var(--brass)]" />
+            <h3 className="font-heading text-sm font-semibold uppercase tracking-wider text-[var(--ink)]">
+              Bank & Settlement Details
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 font-mono text-xs">
+            <div className="rounded-lg border rule bg-[var(--bg)] p-3 space-y-1">
+              <span className="text-[var(--muted-custom)] text-[11px] block">Bank Name</span>
+              <p className="font-semibold text-[var(--ink)] text-sm">
+                {record.bank_name || "Not provided"}
+              </p>
+            </div>
+
+            <div className="rounded-lg border rule bg-[var(--bg)] p-3 space-y-1">
+              <span className="text-[var(--muted-custom)] text-[11px] block">Bank Code</span>
+              <p className="font-semibold text-[var(--brass)] text-sm tracking-wider">
+                {record.bank_code || "N/A"}
+              </p>
+            </div>
+
+            <div className="rounded-lg border rule bg-[var(--bg)] p-3 space-y-1">
+              <span className="text-[var(--muted-custom)] text-[11px] block">Account Number</span>
+              <p className="font-semibold text-[var(--ink)] text-sm tracking-widest">
+                {record.account_number || "Not provided"}
+              </p>
+            </div>
+
+            <div className="rounded-lg border rule bg-[var(--bg)] p-3 space-y-1">
+              <span className="text-[var(--muted-custom)] text-[11px] block">Account Name</span>
+              <p className="font-semibold text-[var(--ink)] text-sm">
+                {record.account_name || "Not provided"}
               </p>
             </div>
           </div>
