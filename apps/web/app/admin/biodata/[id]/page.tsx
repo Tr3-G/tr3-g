@@ -27,6 +27,8 @@ import {
   ShieldCheck,
   Landmark,
   Loader2,
+  Pencil,
+  X,
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
 
@@ -105,6 +107,36 @@ export default function AdminBioDataDetailPage() {
   const [updatingIdCard, setUpdatingIdCard] = React.useState(false)
   const [resendingEmail, setResendingEmail] = React.useState(false)
 
+  // Delete modal state
+  const [showDeleteModal, setShowDeleteModal] = React.useState(false)
+  const [deleting, setDeleting] = React.useState(false)
+
+  // Edit profile modal state
+  const [showEditModal, setShowEditModal] = React.useState(false)
+  const [savingEdit, setSavingEdit] = React.useState(false)
+  const [editForm, setEditForm] = React.useState({
+    first_name: "",
+    last_name: "",
+    other_name: "",
+    email: "",
+    phone_number: "",
+    phone_number_2: "",
+    designation: "",
+    department: "",
+    workstation: "",
+    marital_status: "Single",
+    idcard: false,
+    highest_education_level: "",
+    school_name: "",
+    bank_name: "",
+    account_number: "",
+    account_name: "",
+  })
+
+  // ID card toggle confirmation modal state
+  const [showToggleCardModal, setShowToggleCardModal] = React.useState(false)
+  const [togglingCard, setTogglingCard] = React.useState(false)
+
   const loadRecord = async () => {
     try {
       setLoading(true)
@@ -137,10 +169,10 @@ export default function AdminBioDataDetailPage() {
     }
   }
 
-  const handleToggleIdCard = async () => {
+  const executeToggleIdCard = async () => {
     if (!record || !canUpdate) return
     try {
-      setUpdatingIdCard(true)
+      setTogglingCard(true)
       const newStatus = !record.idcard
       const res = await fetch(`/api/admin/biodata/${record.id}`, {
         method: "PATCH",
@@ -154,25 +186,18 @@ export default function AdminBioDataDetailPage() {
       setRecord({ ...record, idcard: newStatus })
       setSuccess(`ID Card status updated to ${newStatus ? "Issued" : "Pending"}`)
       setTimeout(() => setSuccess(""), 4000)
+      setShowToggleCardModal(false)
     } catch (err: any) {
-      setError(err.message)
+      setError(err.message || "Failed to update ID card status")
     } finally {
-      setUpdatingIdCard(false)
+      setTogglingCard(false)
     }
   }
 
-  const handleDelete = async () => {
+  const executeDelete = async () => {
     if (!record || !canDelete) return
-    const fullName = `${record.first_name} ${record.last_name}`
-    if (
-      !window.confirm(
-        `Are you sure you want to permanently delete the BioData record for ${fullName}?`
-      )
-    ) {
-      return
-    }
-
     try {
+      setDeleting(true)
       const res = await fetch(`/api/admin/biodata/${record.id}`, {
         method: "DELETE",
       })
@@ -182,7 +207,58 @@ export default function AdminBioDataDetailPage() {
       }
       router.push("/admin/biodata")
     } catch (err: any) {
-      setError(err.message)
+      setError(err.message || "Failed to delete record")
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  const startEdit = () => {
+    if (!record) return
+    setEditForm({
+      first_name: record.first_name || "",
+      last_name: record.last_name || "",
+      other_name: record.other_name || "",
+      email: record.email || "",
+      phone_number: record.phone_number || "",
+      phone_number_2: record.phone_number_2 || "",
+      designation: record.designation || "",
+      department: record.department || "",
+      workstation: record.workstation || "",
+      marital_status: record.marital_status || "Single",
+      idcard: Boolean(record.idcard),
+      highest_education_level: record.highest_education_level || "",
+      school_name: record.school_name || "",
+      bank_name: record.bank_name || "",
+      account_number: record.account_number || "",
+      account_name: record.account_name || "",
+    })
+    setShowEditModal(true)
+  }
+
+  const saveEdit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!record || !canUpdate) return
+    try {
+      setSavingEdit(true)
+      setError("")
+      const res = await fetch(`/api/admin/biodata/${record.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(editForm),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to update record")
+      }
+      setRecord({ ...record, ...editForm })
+      setSuccess("Personnel profile updated successfully.")
+      setTimeout(() => setSuccess(""), 4000)
+      setShowEditModal(false)
+    } catch (err: any) {
+      setError(err.message || "Failed to save edits")
+    } finally {
+      setSavingEdit(false)
     }
   }
 
@@ -310,9 +386,20 @@ export default function AdminBioDataDetailPage() {
             <span>Print Dossier</span>
           </button>
 
+          {canUpdate && (
+            <button
+              onClick={startEdit}
+              className="flex items-center gap-1.5 rounded border border-[var(--brass)]/40 bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--ink)] hover:border-[var(--brass)] hover:text-[var(--brass)] transition-colors"
+              title="Edit Personnel Profile"
+            >
+              <Pencil className="h-3.5 w-3.5 text-[var(--brass)]" />
+              <span>Edit Profile</span>
+            </button>
+          )}
+
           {canDelete && (
             <button
-              onClick={handleDelete}
+              onClick={() => setShowDeleteModal(true)}
               className="flex items-center gap-1.5 rounded border border-red-500/30 bg-red-500/10 px-3 py-1.5 font-mono text-xs text-red-500 hover:bg-red-500/20 transition-colors"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -353,14 +440,14 @@ export default function AdminBioDataDetailPage() {
                   {fullName}
                 </h2>
                 <button
-                  onClick={handleToggleIdCard}
-                  disabled={updatingIdCard || !canUpdate}
+                  onClick={() => setShowToggleCardModal(true)}
+                  disabled={!canUpdate}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border transition-all ${
                     record.idcard
                       ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25"
                       : "border-amber-500/30 bg-amber-500/15 text-amber-500 hover:bg-amber-500/25"
                   }`}
-                  title="Toggle ID card issuance"
+                  title="Toggle ID card issuance status"
                 >
                   {record.idcard ? (
                     <>
@@ -966,6 +1053,303 @@ export default function AdminBioDataDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 print:hidden">
+          <div className="w-full max-w-md rounded-xl border border-red-500/40 bg-[var(--surface)] p-6 shadow-2xl space-y-4">
+            <div className="flex items-center gap-3 border-b rule pb-3">
+              <div className="p-2.5 rounded-full bg-red-500/15 text-red-500">
+                <Trash2 className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="font-heading text-lg font-bold text-[var(--ink)]">
+                  Delete Personnel Record
+                </h3>
+                <p className="font-mono text-xs text-[var(--muted-custom)]">
+                  Permanent removal confirmation
+                </p>
+              </div>
+            </div>
+
+            <p className="text-sm text-[var(--muted-custom)] leading-relaxed">
+              Are you sure you want to permanently delete the BioData record for{" "}
+              <strong className="text-[var(--ink)]">{fullName}</strong> (Staff UID:{" "}
+              <span className="font-mono text-[var(--brass)]">{record.staff_uid}</span>)? This action cannot be reversed.
+            </p>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowDeleteModal(false)}
+                disabled={deleting}
+                className="btn-outline px-4 py-2 text-xs font-mono"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={executeDelete}
+                disabled={deleting}
+                className="rounded bg-red-600 hover:bg-red-700 text-white px-4 py-2 text-xs font-mono font-semibold flex items-center gap-2 transition-colors disabled:opacity-50"
+              >
+                {deleting ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Deleting...</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Delete Record</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit BioData Profile Modal */}
+      {showEditModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto print:hidden">
+          <div className="my-8 w-full max-w-2xl rounded-xl border border-[var(--brass)]/40 bg-[var(--surface)] p-6 sm:p-8 shadow-2xl space-y-5">
+            <div className="flex items-center justify-between border-b rule pb-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-full bg-[var(--brass)]/15 text-[var(--brass)]">
+                  <Pencil className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-heading text-lg font-bold text-[var(--ink)]">
+                    Edit Personnel Profile
+                  </h3>
+                  <p className="font-mono text-xs text-[var(--muted-custom)]">
+                    Staff UID: {record.staff_uid}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowEditModal(false)}
+                className="rounded p-1 text-[var(--muted-custom)] hover:text-[var(--ink)]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={saveEdit} className="space-y-4 font-mono text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-[var(--muted-custom)] mb-1">First Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editForm.first_name}
+                    onChange={(e) => setEditForm({ ...editForm, first_name: e.target.value })}
+                    className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[var(--muted-custom)] mb-1">Last Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editForm.last_name}
+                    onChange={(e) => setEditForm({ ...editForm, last_name: e.target.value })}
+                    className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[var(--muted-custom)] mb-1">Other Name</label>
+                  <input
+                    type="text"
+                    value={editForm.other_name}
+                    onChange={(e) => setEditForm({ ...editForm, other_name: e.target.value })}
+                    className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[var(--muted-custom)] mb-1">Email Address *</label>
+                  <input
+                    type="email"
+                    required
+                    value={editForm.email}
+                    onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                    className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[var(--muted-custom)] mb-1">Phone Number *</label>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={13}
+                    required
+                    value={editForm.phone_number}
+                    onChange={(e) =>
+                      setEditForm({
+                        ...editForm,
+                        phone_number: e.target.value.replace(/\D/g, "").slice(0, 13),
+                      })
+                    }
+                    className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-[var(--muted-custom)] mb-1">Designation</label>
+                  <input
+                    type="text"
+                    value={editForm.designation}
+                    onChange={(e) => setEditForm({ ...editForm, designation: e.target.value })}
+                    className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[var(--muted-custom)] mb-1">Department</label>
+                  <input
+                    type="text"
+                    value={editForm.department}
+                    onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
+                    className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[var(--muted-custom)] mb-1">Workstation</label>
+                  <input
+                    type="text"
+                    value={editForm.workstation}
+                    onChange={(e) => setEditForm({ ...editForm, workstation: e.target.value })}
+                    className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                <div>
+                  <label className="block text-[var(--muted-custom)] mb-1">Marital Status</label>
+                  <select
+                    value={editForm.marital_status}
+                    onChange={(e) => setEditForm({ ...editForm, marital_status: e.target.value })}
+                    className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                  >
+                    <option value="Single">Single</option>
+                    <option value="Married">Married</option>
+                    <option value="Divorced">Divorced</option>
+                    <option value="Widowed">Widowed</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[var(--muted-custom)] mb-1">Smart ID Card</label>
+                  <select
+                    value={editForm.idcard ? "true" : "false"}
+                    onChange={(e) => setEditForm({ ...editForm, idcard: e.target.value === "true" })}
+                    className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                  >
+                    <option value="false">Pending Issuance</option>
+                    <option value="true">Issued & Active</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-4 border-t rule">
+                <button
+                  type="button"
+                  onClick={() => setShowEditModal(false)}
+                  disabled={savingEdit}
+                  className="btn-outline px-4 py-2 text-xs font-mono"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="btn-brass px-5 py-2 text-xs font-mono font-semibold flex items-center gap-2"
+                >
+                  {savingEdit ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>Saving Updates...</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>Save Profile Changes</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ID Card Toggle Confirmation Modal */}
+      {showToggleCardModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 print:hidden">
+          <div className="w-full max-w-md rounded-xl border border-[var(--brass)]/40 bg-[var(--surface)] p-6 shadow-2xl space-y-4">
+            <div className="flex items-center gap-3 border-b rule pb-3">
+              <div className="p-2.5 rounded-full bg-[var(--brass)]/15 text-[var(--brass)]">
+                <CreditCard className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="font-heading text-lg font-bold text-[var(--ink)]">
+                  Confirm ID Card Status Change
+                </h3>
+                <p className="font-mono text-xs text-[var(--muted-custom)]">
+                  Physical and digital smart badge authorization
+                </p>
+              </div>
+            </div>
+
+            <p className="text-sm text-[var(--muted-custom)] leading-relaxed">
+              Are you sure you want to change the Smart ID Card status for <strong className="text-[var(--ink)]">{fullName}</strong> from{" "}
+              <strong className={record.idcard ? "text-emerald-400" : "text-amber-400"}>
+                {record.idcard ? "Issued" : "Pending"}
+              </strong>{" "}
+              to{" "}
+              <strong className={!record.idcard ? "text-emerald-400" : "text-amber-400"}>
+                {!record.idcard ? "Issued" : "Pending"}
+              </strong>
+              ?
+            </p>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowToggleCardModal(false)}
+                disabled={togglingCard}
+                className="btn-outline px-4 py-2 text-xs font-mono"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={executeToggleIdCard}
+                disabled={togglingCard}
+                className="btn-brass px-4 py-2 text-xs font-mono font-semibold flex items-center gap-2"
+              >
+                {togglingCard ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Updating...</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <span>Confirm Status Change</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

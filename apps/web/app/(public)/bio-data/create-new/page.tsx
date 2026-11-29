@@ -34,6 +34,7 @@ export default function PublicBioDataCreatePage() {
   const [submittedUid, setSubmittedUid] = React.useState<string | null>(null)
   const [resendingEmail, setResendingEmail] = React.useState(false)
   const [resendStatus, setResendStatus] = React.useState<string | null>(null)
+  const [copiedLink, setCopiedLink] = React.useState(false)
 
   // Personal
   const [firstName, setFirstName] = React.useState("")
@@ -302,12 +303,15 @@ export default function PublicBioDataCreatePage() {
                 onClick={() => {
                   const url = `${window.location.origin}/guarantor-form?staff_id=${submittedUid}`
                   navigator.clipboard?.writeText(url)
-                  alert("Guarantor form link copied to clipboard!")
+                  setCopiedLink(true)
+                  setTimeout(() => setCopiedLink(false), 2500)
                 }}
-                className="btn-outline flex-1 py-2 text-xs font-mono justify-center flex items-center gap-2"
+                className={`btn-outline flex-1 py-2 text-xs font-mono justify-center flex items-center gap-2 transition-all ${
+                  copiedLink ? "border-emerald-500 text-emerald-400 bg-emerald-500/10" : ""
+                }`}
               >
                 <Copy className="h-3.5 w-3.5" />
-                Copy Guarantor Link
+                <span>{copiedLink ? "Link Copied!" : "Copy Guarantor Link"}</span>
               </button>
               <Link
                 href={`/guarantor-form?staff_id=${submittedUid}`}
