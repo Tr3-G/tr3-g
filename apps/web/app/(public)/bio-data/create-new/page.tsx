@@ -23,10 +23,11 @@ import {
 } from "lucide-react"
 import { NIGERIA_STATES, getLgasForState } from "@/lib/nigeria-states"
 import { NIGERIAN_BANKS } from "@/lib/nigeria-banks"
-import { compressImage } from "@/lib/client-compress"
+import { compressImage, uploadPublicFile } from "@/lib/client-compress"
 
 export default function PublicBioDataCreatePage() {
   const [submitting, setSubmitting] = React.useState(false)
+  const [statusMessage, setStatusMessage] = React.useState("")
   const [error, setError] = React.useState("")
   const [submittedUid, setSubmittedUid] = React.useState<string | null>(null)
 
@@ -104,75 +105,71 @@ export default function PublicBioDataCreatePage() {
     }
 
     setSubmitting(true)
+    setStatusMessage("Uploading verification documents...")
 
     try {
-      const formData = new FormData()
+      // 1. Upload files individually - each compressed file is feather-light (~80KB - 150KB)
+      const [passportUrl, signatureUrl, idFrontUrl, idBackUrl] = await Promise.all([
+        passportFile ? uploadPublicFile(passportFile, "tr3g/biodata", "passport") : Promise.resolve(""),
+        signatureFile ? uploadPublicFile(signatureFile, "tr3g/biodata", "sig") : Promise.resolve(""),
+        idFrontFile ? uploadPublicFile(idFrontFile, "tr3g/biodata", "id_front") : Promise.resolve(""),
+        idBackFile ? uploadPublicFile(idBackFile, "tr3g/biodata", "id_back") : Promise.resolve(""),
+      ])
 
-      // Personal
-      formData.append("first_name", firstName.trim())
-      formData.append("last_name", lastName.trim())
-      formData.append("other_name", otherName.trim())
-      formData.append("email", email.trim())
-      formData.append("phone_number", phone.trim())
-      formData.append("phone_number_2", phone2.trim())
-      formData.append("marital_status", maritalStatus)
-      formData.append("date_of_birth", dob)
-      formData.append("gender", gender)
-      formData.append("disability", disability.trim() || "None")
+      setStatusMessage("Saving personnel BioData records...")
 
-      // Location
-      formData.append("state_of_origin", stateOfOrigin.trim())
-      formData.append("lga_of_origin", lgaOfOrigin.trim())
-      formData.append("current_state_of_residence", currentState.trim())
-      formData.append("current_lga_of_residence", currentLga.trim())
-      formData.append("current_residence_address", currentAddress.trim())
-      formData.append("country", country.trim())
+      // 2. Submit lightweight JSON payload (less than 2KB!) - guaranteed never to exceed 413 limits
+      const payload = {
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
+        other_name: otherName.trim(),
+        email: email.trim(),
+        phone_number: phone.trim(),
+        phone_number_2: phone2.trim(),
+        marital_status: maritalStatus,
+        date_of_birth: dob,
+        gender: gender,
+        disability: disability.trim() || "None",
 
-      // Files - Compress images client-side before upload to prevent HTTP 413 Payload Too Large
-      const [compressedPassport, compressedSig, compressedIdFront, compressedIdBack] =
-        await Promise.all([
-          compressImage(passportFile),
-          compressImage(signatureFile),
-          compressImage(idFrontFile),
-          compressImage(idBackFile),
-        ])
+        state_of_origin: stateOfOrigin.trim(),
+        lga_of_origin: lgaOfOrigin.trim(),
+        current_state_of_residence: currentState.trim(),
+        current_lga_of_residence: currentLga.trim(),
+        current_residence_address: currentAddress.trim(),
+        country: country.trim(),
 
-      if (compressedPassport) formData.append("passport", compressedPassport)
-      if (compressedSig) formData.append("signature", compressedSig)
-      if (compressedIdFront) formData.append("id_card_front", compressedIdFront)
-      if (compressedIdBack) formData.append("id_card_back", compressedIdBack)
+        passport_url: passportUrl,
+        signature_url: signatureUrl,
+        id_card_front_url: idFrontUrl,
+        id_card_back_url: idBackUrl,
 
-      // Identification
-      formData.append("identification_nin", nin.trim())
+        identification_nin: nin.trim(),
+        designation: designation.trim(),
+        department: department.trim(),
+        workstation: workstation.trim(),
+        company_email: companyEmail.trim(),
+        reference: reference.trim(),
+        idcard: Boolean(idCard),
 
-      // Institutional
-      formData.append("designation", designation.trim())
-      formData.append("department", department.trim())
-      formData.append("workstation", workstation.trim())
-      formData.append("company_email", companyEmail.trim())
-      formData.append("reference", reference.trim())
-      formData.append("idcard", idCard ? "true" : "false")
+        highest_education_level: highestEducationLevel,
+        school_name: schoolName.trim(),
+        education_state: educationState.trim(),
+        education_lga: educationLga.trim(),
+        education_address: educationAddress.trim(),
+        years_spent: yearsSpent.trim(),
 
-      // Educational Background
-      formData.append("highest_education_level", highestEducationLevel)
-      formData.append("school_name", schoolName.trim())
-      formData.append("education_state", educationState.trim())
-      formData.append("education_lga", educationLga.trim())
-      formData.append("education_address", educationAddress.trim())
-      formData.append("years_spent", yearsSpent.trim())
+        bank_name: bankName.trim(),
+        bank_code: bankCode.trim(),
+        account_number: accountNumber.trim(),
+        account_name: accountName.trim(),
 
-      // Bank Information
-      formData.append("bank_name", bankName.trim())
-      formData.append("bank_code", bankCode.trim())
-      formData.append("account_number", accountNumber.trim())
-      formData.append("account_name", accountName.trim())
-
-      // Attestation & Consent
-      formData.append("consent_attestation", consentAttestation ? "true" : "false")
+        consent_attestation: Boolean(consentAttestation),
+      }
 
       const res = await fetch("/api/public/biodata", {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       })
 
       const contentType = res.headers.get("content-type") || ""
@@ -185,6 +182,7 @@ export default function PublicBioDataCreatePage() {
         if (
           res.status === 413 ||
           text.includes("Request Entity Too Large") ||
+          text.includes("Content Too Large") ||
           text.includes("too large")
         ) {
           throw new Error(
@@ -204,6 +202,7 @@ export default function PublicBioDataCreatePage() {
       setError(err.message || "An unexpected error occurred during submission.")
     } finally {
       setSubmitting(false)
+      setStatusMessage("")
     }
   }
 
@@ -1066,7 +1065,7 @@ export default function PublicBioDataCreatePage() {
             className="btn-brass inline-flex items-center justify-center gap-2 rounded px-8 py-3 text-sm font-semibold shadow disabled:opacity-50"
           >
             {submitting ? (
-              <span>Enrolling BioData...</span>
+              <span>{statusMessage || "Enrolling BioData..."}</span>
             ) : (
               <>
                 <span>Submit Official BioData</span>
