@@ -128,6 +128,26 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Guarantor Email and Phone Number are required." }, { status: 400 })
     }
 
+    const phoneClean = phone.replace(/\D/g, "")
+    if (phoneClean.length !== 11 && phoneClean.length !== 13) {
+      return NextResponse.json(
+        { error: "Guarantor Phone Number must contain only numbers and be exactly 11 or 13 digits (e.g. 08012345678 or 2348012345678)." },
+        { status: 400 }
+      )
+    }
+    phone = phoneClean
+
+    if (alternatePhone) {
+      const altClean = alternatePhone.replace(/\D/g, "")
+      if (altClean.length !== 11 && altClean.length !== 13) {
+        return NextResponse.json(
+          { error: "Alternate phone number must contain only numbers and be exactly 11 or 13 digits." },
+          { status: 400 }
+        )
+      }
+      alternatePhone = altClean
+    }
+
     if (!state || !lga || !address) {
       return NextResponse.json({ error: "Guarantor State, LGA, and Full Address are required." }, { status: 400 })
     }

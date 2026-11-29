@@ -132,6 +132,20 @@ function GuarantorFormContent() {
       return
     }
 
+    const cleanPhone = phone.replace(/\D/g, "")
+    if (cleanPhone.length !== 11 && cleanPhone.length !== 13) {
+      setError("Guarantor Phone Number must contain only numbers and be exactly 11 or 13 digits (e.g. 08012345678 or 2348012345678).")
+      return
+    }
+
+    if (alternatePhone.trim()) {
+      const cleanAltPhone = alternatePhone.replace(/\D/g, "")
+      if (cleanAltPhone.length !== 11 && cleanAltPhone.length !== 13) {
+        setError("Alternate Phone Number must contain only numbers and be exactly 11 or 13 digits (e.g. 08012345678 or 2348012345678).")
+        return
+      }
+    }
+
     if (!state.trim() || !lga.trim() || !address.trim()) {
       setError("State, LGA, and Full Address are required.")
       return
@@ -162,8 +176,8 @@ function GuarantorFormContent() {
         last_name: lastName.trim(),
         other_names: otherNames.trim(),
         email: email.trim(),
-        phone: phone.trim(),
-        alternate_phone: alternatePhone.trim(),
+        phone: cleanPhone,
+        alternate_phone: alternatePhone.trim() ? alternatePhone.replace(/\D/g, "") : "",
         relationship: relationship.trim(),
         occupation: occupation.trim(),
         organization: organization.trim(),
@@ -439,12 +453,18 @@ function GuarantorFormContent() {
               </label>
               <input
                 type="tel"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={13}
                 required
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+234 800 000 0000"
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 13))}
+                placeholder="e.g. 08012345678 or 2348012345678"
                 className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)]"
               />
+              <p className="mt-1 text-[11px] text-[var(--muted-custom)]">
+                Numbers only. Must be 11 digits (e.g. 080...) or 13 digits (e.g. 234...).
+              </p>
             </div>
           </div>
 
@@ -454,11 +474,17 @@ function GuarantorFormContent() {
             </label>
             <input
               type="tel"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={13}
               value={alternatePhone}
-              onChange={(e) => setAlternatePhone(e.target.value)}
-              placeholder="+234..."
+              onChange={(e) => setAlternatePhone(e.target.value.replace(/\D/g, "").slice(0, 13))}
+              placeholder="e.g. 08012345678 or 2348012345678"
               className="w-full sm:max-w-md rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)]"
             />
+            <p className="mt-1 text-[11px] text-[var(--muted-custom)]">
+              Numbers only. 11 or 13 digits if provided.
+            </p>
           </div>
         </section>
 

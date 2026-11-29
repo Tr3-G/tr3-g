@@ -183,6 +183,39 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Enforce phone number validation (digits only, strictly 11 or 13 digits)
+    const phoneClean = (bodyData.phone_number || "").replace(/\D/g, "")
+    if (!phoneClean || (phoneClean.length !== 11 && phoneClean.length !== 13)) {
+      return NextResponse.json(
+        { error: "Primary phone number must contain only numbers and be exactly 11 or 13 digits (e.g. 08012345678 or 2348012345678)." },
+        { status: 400 }
+      )
+    }
+    bodyData.phone_number = phoneClean
+
+    if (bodyData.phone_number_2?.trim()) {
+      const phone2Clean = bodyData.phone_number_2.replace(/\D/g, "")
+      if (phone2Clean.length !== 11 && phone2Clean.length !== 13) {
+        return NextResponse.json(
+          { error: "Secondary phone number must contain only numbers and be exactly 11 or 13 digits." },
+          { status: 400 }
+        )
+      }
+      bodyData.phone_number_2 = phone2Clean
+    }
+
+    // Enforce NIN validation (digits only, strictly 11 digits)
+    if (bodyData.identification_nin?.trim()) {
+      const ninClean = bodyData.identification_nin.replace(/\D/g, "")
+      if (ninClean.length !== 11) {
+        return NextResponse.json(
+          { error: "National Identification Number (NIN) must contain only numbers and be exactly 11 digits." },
+          { status: 400 }
+        )
+      }
+      bodyData.identification_nin = ninClean
+    }
+
     if (!bodyData.consent_attestation) {
       return NextResponse.json(
         { error: "You must consent to data processing and attest that all provided information is true." },

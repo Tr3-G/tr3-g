@@ -141,6 +141,49 @@ export default function AdminBioDataNewPage() {
       return
     }
 
+    const cleanPhone = phone.replace(/\D/g, "")
+    if (cleanPhone.length !== 11 && cleanPhone.length !== 13) {
+      setError("Primary Phone Number must contain only numbers and be exactly 11 or 13 digits (e.g. 08012345678 or 2348012345678).")
+      window.scrollTo({ top: 0, behavior: "smooth" })
+      return
+    }
+
+    if (phone2.trim()) {
+      const cleanPhone2 = phone2.replace(/\D/g, "")
+      if (cleanPhone2.length !== 11 && cleanPhone2.length !== 13) {
+        setError("Alternate Phone Number must contain only numbers and be exactly 11 or 13 digits (e.g. 08012345678 or 2348012345678).")
+        window.scrollTo({ top: 0, behavior: "smooth" })
+        return
+      }
+    }
+
+    if (nin.trim()) {
+      const cleanNin = nin.replace(/\D/g, "")
+      if (cleanNin.length !== 11) {
+        setError("National Identification Number (NIN) must contain only numbers and be exactly 11 digits.")
+        window.scrollTo({ top: 0, behavior: "smooth" })
+        return
+      }
+    }
+
+    if (g1Phone.trim()) {
+      const cleanG1Phone = g1Phone.replace(/\D/g, "")
+      if (cleanG1Phone.length !== 11 && cleanG1Phone.length !== 13) {
+        setError("Guarantor 1 Phone Number must contain only numbers and be exactly 11 or 13 digits.")
+        window.scrollTo({ top: 0, behavior: "smooth" })
+        return
+      }
+    }
+
+    if (g2Phone.trim()) {
+      const cleanG2Phone = g2Phone.replace(/\D/g, "")
+      if (cleanG2Phone.length !== 11 && cleanG2Phone.length !== 13) {
+        setError("Guarantor 2 Phone Number must contain only numbers and be exactly 11 or 13 digits.")
+        window.scrollTo({ top: 0, behavior: "smooth" })
+        return
+      }
+    }
+
     if (!consentAttestation) {
       setError("Please verify the declaration and confirm data attestation before submitting.")
       window.scrollTo({ top: 0, behavior: "smooth" })
@@ -156,8 +199,8 @@ export default function AdminBioDataNewPage() {
       fd.append("last_name", lastName.trim())
       fd.append("other_name", otherName.trim())
       fd.append("email", email.trim().toLowerCase())
-      fd.append("phone_number", phone.trim())
-      fd.append("phone_number_2", phone2.trim())
+      fd.append("phone_number", cleanPhone)
+      fd.append("phone_number_2", phone2.trim() ? phone2.replace(/\D/g, "") : "")
       fd.append("marital_status", maritalStatus)
       fd.append("date_of_birth", dob)
       fd.append("gender", gender)
@@ -197,18 +240,18 @@ export default function AdminBioDataNewPage() {
       fd.append("consent_attestation", consentAttestation ? "true" : "false")
 
       // Identification
-      fd.append("identification_nin", nin.trim())
+      fd.append("identification_nin", nin.trim() ? nin.replace(/\D/g, "") : "")
 
       // Guarantor 1
       fd.append("guarantor_1_name", g1Name.trim())
       fd.append("guarantor_1_email", g1Email.trim())
-      fd.append("guarantor_1_phone", g1Phone.trim())
+      fd.append("guarantor_1_phone", g1Phone.trim() ? g1Phone.replace(/\D/g, "") : "")
       fd.append("guarantor_1_address", g1Address.trim())
 
       // Guarantor 2
       fd.append("guarantor_2_name", g2Name.trim())
       fd.append("guarantor_2_email", g2Email.trim())
-      fd.append("guarantor_2_phone", g2Phone.trim())
+      fd.append("guarantor_2_phone", g2Phone.trim() ? g2Phone.replace(/\D/g, "") : "")
       fd.append("guarantor_2_address", g2Address.trim())
 
       // File uploads
@@ -424,12 +467,18 @@ export default function AdminBioDataNewPage() {
               </label>
               <input
                 type="tel"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={13}
                 required
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+234 801 234 5678"
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 13))}
+                placeholder="e.g. 08012345678 or 2348012345678"
                 className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
               />
+              <p className="mt-1 text-[11px] text-[var(--muted-custom)]">
+                Numbers only. 11 or 13 digits.
+              </p>
             </div>
 
             <div>
@@ -438,11 +487,17 @@ export default function AdminBioDataNewPage() {
               </label>
               <input
                 type="tel"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={13}
                 value={phone2}
-                onChange={(e) => setPhone2(e.target.value)}
-                placeholder="+234 809 876 5432"
+                onChange={(e) => setPhone2(e.target.value.replace(/\D/g, "").slice(0, 13))}
+                placeholder="e.g. 08012345678 or 2348012345678"
                 className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
               />
+              <p className="mt-1 text-[11px] text-[var(--muted-custom)]">
+                Numbers only. 11 or 13 digits if provided.
+              </p>
             </div>
 
             <div>
@@ -801,11 +856,17 @@ export default function AdminBioDataNewPage() {
               </label>
               <input
                 type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={11}
                 value={nin}
-                onChange={(e) => setNin(e.target.value)}
-                placeholder="11-digit NIN (e.g. 12345678901)"
+                onChange={(e) => setNin(e.target.value.replace(/\D/g, "").slice(0, 11))}
+                placeholder="11-digit NIN (numbers only)"
                 className="w-full sm:w-80 rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
               />
+              <p className="mt-1 text-[11px] text-[var(--muted-custom)]">
+                Numbers only. Must be strictly 11 digits.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
@@ -916,11 +977,17 @@ export default function AdminBioDataNewPage() {
                 </label>
                 <input
                   type="tel"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={13}
                   value={g1Phone}
-                  onChange={(e) => setG1Phone(e.target.value)}
-                  placeholder="+234 801 111 2222"
+                  onChange={(e) => setG1Phone(e.target.value.replace(/\D/g, "").slice(0, 13))}
+                  placeholder="e.g. 08012345678 or 2348012345678"
                   className="w-full rounded-md border rule bg-[var(--surface)] px-3 py-1.5 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
                 />
+                <p className="mt-1 text-[11px] text-[var(--muted-custom)]">
+                  Numbers only. 11 or 13 digits if provided.
+                </p>
               </div>
 
               <div>
@@ -1029,11 +1096,17 @@ export default function AdminBioDataNewPage() {
                 </label>
                 <input
                   type="tel"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={13}
                   value={g2Phone}
-                  onChange={(e) => setG2Phone(e.target.value)}
-                  placeholder="+234 802 222 3333"
+                  onChange={(e) => setG2Phone(e.target.value.replace(/\D/g, "").slice(0, 13))}
+                  placeholder="e.g. 08012345678 or 2348012345678"
                   className="w-full rounded-md border rule bg-[var(--surface)] px-3 py-1.5 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
                 />
+                <p className="mt-1 text-[11px] text-[var(--muted-custom)]">
+                  Numbers only. 11 or 13 digits if provided.
+                </p>
               </div>
 
               <div>
