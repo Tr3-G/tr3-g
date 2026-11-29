@@ -16,6 +16,8 @@ import {
   Users,
   Eye,
   Plus,
+  GraduationCap,
+  ShieldCheck,
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
 
@@ -54,6 +56,17 @@ export default function AdminBioDataNewPage() {
   const [companyEmail, setCompanyEmail] = React.useState("")
   const [reference, setReference] = React.useState("")
   const [idcard, setIdcard] = React.useState(false)
+
+  // Educational Background
+  const [highestEducationLevel, setHighestEducationLevel] = React.useState("Bachelor's Degree (B.Sc / B.A / B.Tech / B.Eng / LL.B)")
+  const [schoolName, setSchoolName] = React.useState("")
+  const [educationState, setEducationState] = React.useState("")
+  const [educationLga, setEducationLga] = React.useState("")
+  const [educationAddress, setEducationAddress] = React.useState("")
+  const [yearsSpent, setYearsSpent] = React.useState("")
+
+  // Attestation & Consent
+  const [consentAttestation, setConsentAttestation] = React.useState(true)
 
   // Identification
   const [nin, setNin] = React.useState("")
@@ -110,6 +123,12 @@ export default function AdminBioDataNewPage() {
       return
     }
 
+    if (!consentAttestation) {
+      setError("Please verify the declaration and confirm data attestation before submitting.")
+      window.scrollTo({ top: 0, behavior: "smooth" })
+      return
+    }
+
     try {
       setSubmitting(true)
       const fd = new FormData()
@@ -141,6 +160,17 @@ export default function AdminBioDataNewPage() {
       fd.append("company_email", companyEmail.trim())
       fd.append("reference", reference.trim())
       fd.append("idcard", idcard ? "true" : "false")
+
+      // Educational Background
+      fd.append("highest_education_level", highestEducationLevel)
+      fd.append("school_name", schoolName.trim())
+      fd.append("education_state", educationState.trim())
+      fd.append("education_lga", educationLga.trim())
+      fd.append("education_address", educationAddress.trim())
+      fd.append("years_spent", yearsSpent.trim())
+
+      // Attestation & Consent
+      fd.append("consent_attestation", consentAttestation ? "true" : "false")
 
       // Identification
       fd.append("identification_nin", nin.trim())
@@ -913,6 +943,140 @@ export default function AdminBioDataNewPage() {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Educational Background */}
+        <div className="rounded-xl border rule bg-[var(--surface)] p-6 space-y-4">
+          <div className="flex items-center gap-2 border-b rule pb-3">
+            <GraduationCap className="h-5 w-5 text-[var(--brass)]" />
+            <h2 className="font-mono text-sm font-bold uppercase tracking-wider text-[var(--ink)]">
+              Educational Background
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-mono text-xs">
+            <div>
+              <label className="block text-[var(--muted-custom)] mb-1">
+                Highest Level of Education *
+              </label>
+              <select
+                value={highestEducationLevel}
+                onChange={(e) => setHighestEducationLevel(e.target.value)}
+                className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
+              >
+                <option value="Doctorate Degree (Ph.D / D.Sc / DBA)">Doctorate Degree (Ph.D / D.Sc / DBA)</option>
+                <option value="Master's Degree (M.Sc / M.A / MBA / M.Tech / LL.M)">Master's Degree (M.Sc / M.A / MBA / M.Tech / LL.M)</option>
+                <option value="Postgraduate Diploma (PGD)">Postgraduate Diploma (PGD)</option>
+                <option value="Bachelor's Degree (B.Sc / B.A / B.Tech / B.Eng / LL.B)">Bachelor's Degree (B.Sc / B.A / B.Tech / B.Eng / LL.B)</option>
+                <option value="Higher National Diploma (HND)">Higher National Diploma (HND)</option>
+                <option value="Ordinary National Diploma (OND)">Ordinary National Diploma (OND)</option>
+                <option value="Nigeria Certificate in Education (NCE)">Nigeria Certificate in Education (NCE)</option>
+                <option value="Senior Secondary Certificate (SSCE / WAEC / NECO / GCE)">Senior Secondary Certificate (SSCE / WAEC / NECO / GCE)</option>
+                <option value="First School Leaving Certificate (FSLC)">First School Leaving Certificate (FSLC)</option>
+                <option value="Vocational / Professional Certification">Vocational / Professional Certification</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[var(--muted-custom)] mb-1">
+                School / Institution Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={schoolName}
+                onChange={(e) => setSchoolName(e.target.value)}
+                placeholder="e.g. University of Lagos"
+                className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[var(--muted-custom)] mb-1">
+                State of Institution *
+              </label>
+              <input
+                type="text"
+                required
+                value={educationState}
+                onChange={(e) => setEducationState(e.target.value)}
+                placeholder="e.g. Lagos State / FCT Abuja"
+                className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[var(--muted-custom)] mb-1">
+                LGA of Institution *
+              </label>
+              <input
+                type="text"
+                required
+                value={educationLga}
+                onChange={(e) => setEducationLga(e.target.value)}
+                placeholder="e.g. Lagos Mainland"
+                className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[var(--muted-custom)] mb-1">
+                Years Spent *
+              </label>
+              <input
+                type="text"
+                required
+                value={yearsSpent}
+                onChange={(e) => setYearsSpent(e.target.value)}
+                placeholder="e.g. 4 Years (2018 - 2022)"
+                className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[var(--muted-custom)] mb-1">
+                Institution Physical Address *
+              </label>
+              <input
+                type="text"
+                required
+                value={educationAddress}
+                onChange={(e) => setEducationAddress(e.target.value)}
+                placeholder="e.g. University Road, Akoka, Lagos"
+                className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Attestation & Legal Consent */}
+        <div className="rounded-xl border border-[var(--brass)]/30 bg-[var(--surface)] p-6 space-y-4">
+          <div className="flex items-center gap-2 border-b rule pb-3">
+            <ShieldCheck className="h-5 w-5 text-emerald-400" />
+            <h2 className="font-mono text-sm font-bold uppercase tracking-wider text-[var(--ink)]">
+              Attestation & Legal Consent
+            </h2>
+          </div>
+
+          <div className="rounded-md border border-[var(--brass)]/20 bg-[var(--surface-2)] p-4 text-xs text-[var(--muted-custom)] leading-relaxed space-y-2">
+            <p>
+              I consent to the collection, processing, and verification of my personal, educational, and guarantor data for employment and record-keeping purposes in accordance with TR3-G Innovations Limited policy and data protection regulations, and attest that the information provided is true, complete, and accurate.
+            </p>
+          </div>
+
+          <label className="flex items-start gap-3 cursor-pointer pt-2">
+            <input
+              type="checkbox"
+              required
+              checked={consentAttestation}
+              onChange={(e) => setConsentAttestation(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded accent-[var(--brass)] cursor-pointer"
+            />
+            <span className="font-mono text-xs text-[var(--ink)]">
+              I consent to background verification and attest that all information provided is true and accurate. *
+            </span>
+          </label>
         </div>
 
         {/* Submit Bar */}

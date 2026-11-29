@@ -168,6 +168,14 @@ export interface BioData {
   reference?: string
   workstation: string
 
+  highest_education_level?: string
+  school_name?: string
+  education_state?: string
+  education_lga?: string
+  education_address?: string
+  years_spent?: string
+  consent_attestation?: boolean
+
   status: "pending" | "verified" | "active" | "archived"
   created_at: string
   updated_at: string
@@ -367,6 +375,13 @@ async function ensureSchema() {
           idcard boolean NOT NULL DEFAULT false,
           reference text NOT NULL DEFAULT '',
           workstation text NOT NULL DEFAULT '',
+          highest_education_level text NOT NULL DEFAULT '',
+          school_name text NOT NULL DEFAULT '',
+          education_state text NOT NULL DEFAULT '',
+          education_lga text NOT NULL DEFAULT '',
+          education_address text NOT NULL DEFAULT '',
+          years_spent text NOT NULL DEFAULT '',
+          consent_attestation boolean NOT NULL DEFAULT false,
           status text NOT NULL DEFAULT 'pending',
           created_at timestamptz NOT NULL,
           updated_at timestamptz NOT NULL
@@ -885,6 +900,13 @@ function fromBioData(row: any): BioData {
     idcard: Boolean(row.idcard),
     reference: row.reference,
     workstation: row.workstation,
+    highest_education_level: row.highest_education_level || "",
+    school_name: row.school_name || "",
+    education_state: row.education_state || "",
+    education_lga: row.education_lga || "",
+    education_address: row.education_address || "",
+    years_spent: row.years_spent || "",
+    consent_attestation: Boolean(row.consent_attestation),
     status: row.status,
     created_at: iso(row.created_at),
     updated_at: iso(row.updated_at),
@@ -924,6 +946,8 @@ export async function createBioData(data: Partial<BioData>): Promise<BioData> {
       guarantor_1, guarantor_2,
       identification_nin, id_card_front_url, id_card_back_url,
       designation, company_email, department, idcard, reference, workstation,
+      highest_education_level, school_name, education_state, education_lga, education_address, years_spent,
+      consent_attestation,
       status, created_at, updated_at
     ) VALUES (
       ${id},
@@ -956,6 +980,13 @@ export async function createBioData(data: Partial<BioData>): Promise<BioData> {
       ${Boolean(data.idcard)},
       ${data.reference || ""},
       ${data.workstation || ""},
+      ${data.highest_education_level || ""},
+      ${data.school_name || ""},
+      ${data.education_state || ""},
+      ${data.education_lga || ""},
+      ${data.education_address || ""},
+      ${data.years_spent || ""},
+      ${Boolean(data.consent_attestation)},
       ${data.status || "pending"},
       ${now},
       ${now}
@@ -980,6 +1011,8 @@ export async function updateBioData(id: string, updates: Partial<BioData>): Prom
     "current_residence_address", "country", "disability",
     "identification_nin", "id_card_front_url", "id_card_back_url",
     "designation", "company_email", "department", "idcard", "reference", "workstation",
+    "highest_education_level", "school_name", "education_state", "education_lga", "education_address", "years_spent",
+    "consent_attestation",
     "status", "updated_at"
   ]) {
     if (key in values) {
