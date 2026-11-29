@@ -19,6 +19,7 @@ import {
   GraduationCap,
   ShieldCheck,
 } from "lucide-react"
+import { NIGERIA_STATES, getLgasForState } from "@/lib/nigeria-states"
 
 export default function PublicBioDataCreatePage() {
   const [submitting, setSubmitting] = React.useState(false)
@@ -482,28 +483,45 @@ export default function PublicBioDataCreatePage() {
               <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
                 State of Origin *
               </label>
-              <input
-                type="text"
+              <select
                 required
                 value={stateOfOrigin}
-                onChange={(e) => setStateOfOrigin(e.target.value)}
-                placeholder="e.g. Ogun State"
+                onChange={(e) => {
+                  const val = e.target.value
+                  setStateOfOrigin(val)
+                  setLgaOfOrigin("")
+                }}
                 className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)]"
-              />
+              >
+                <option value="">-- Select State of Origin --</option>
+                {NIGERIA_STATES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>
               <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
                 LGA of Origin *
               </label>
-              <input
-                type="text"
+              <select
                 required
                 value={lgaOfOrigin}
                 onChange={(e) => setLgaOfOrigin(e.target.value)}
-                placeholder="e.g. Abeokuta South"
-                className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)]"
-              />
+                disabled={!stateOfOrigin}
+                className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)] disabled:opacity-50"
+              >
+                <option value="">
+                  {stateOfOrigin ? "-- Select LGA --" : "-- Select State First --"}
+                </option>
+                {getLgasForState(stateOfOrigin).map((lga) => (
+                  <option key={lga} value={lga}>
+                    {lga}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 
@@ -512,28 +530,45 @@ export default function PublicBioDataCreatePage() {
               <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
                 Current State of Residence *
               </label>
-              <input
-                type="text"
+              <select
                 required
                 value={currentState}
-                onChange={(e) => setCurrentState(e.target.value)}
-                placeholder="e.g. FCT Abuja"
+                onChange={(e) => {
+                  const val = e.target.value
+                  setCurrentState(val)
+                  setCurrentLga("")
+                }}
                 className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)]"
-              />
+              >
+                <option value="">-- Select State of Residence --</option>
+                {NIGERIA_STATES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>
               <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
                 Current LGA of Residence *
               </label>
-              <input
-                type="text"
+              <select
                 required
                 value={currentLga}
                 onChange={(e) => setCurrentLga(e.target.value)}
-                placeholder="e.g. Kuje Area Council"
-                className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)]"
-              />
+                disabled={!currentState}
+                className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)] disabled:opacity-50"
+              >
+                <option value="">
+                  {currentState ? "-- Select LGA --" : "-- Select State First --"}
+                </option>
+                {getLgasForState(currentState).map((lga) => (
+                  <option key={lga} value={lga}>
+                    {lga}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>
@@ -842,10 +877,10 @@ export default function PublicBioDataCreatePage() {
             <Briefcase className="h-5 w-5 brass-text shrink-0" />
             <div>
               <h2 className="font-display text-xl font-bold text-[var(--ink)]">
-                5. Institutional Placement & Workstation
+                5. Institutional Placement & Workstation (Optional)
               </h2>
               <p className="text-xs text-[var(--muted-custom)]">
-                Designation, operating department, company email, and workstation.
+                Designation, operating department, company email, and workstation (all fields optional).
               </p>
             </div>
           </div>
@@ -853,11 +888,10 @@ export default function PublicBioDataCreatePage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
             <div>
               <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
-                Designation / Job Title *
+                Designation / Job Title
               </label>
               <input
                 type="text"
-                required
                 value={designation}
                 onChange={(e) => setDesignation(e.target.value)}
                 placeholder="e.g. Senior Backend Engineer"
@@ -867,11 +901,10 @@ export default function PublicBioDataCreatePage() {
 
             <div>
               <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
-                Department *
+                Department
               </label>
               <input
                 type="text"
-                required
                 value={department}
                 onChange={(e) => setDepartment(e.target.value)}
                 placeholder="e.g. Engineering & Architecture"
@@ -881,11 +914,10 @@ export default function PublicBioDataCreatePage() {
 
             <div>
               <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
-                Workstation / Hub Location *
+                Workstation / Hub Location
               </label>
               <input
                 type="text"
-                required
                 value={workstation}
                 onChange={(e) => setWorkstation(e.target.value)}
                 placeholder="e.g. Abuja Hub / Remote"
@@ -995,28 +1027,45 @@ export default function PublicBioDataCreatePage() {
               <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
                 State of Institution *
               </label>
-              <input
-                type="text"
+              <select
                 required
                 value={educationState}
-                onChange={(e) => setEducationState(e.target.value)}
-                placeholder="e.g. Lagos State / FCT Abuja"
+                onChange={(e) => {
+                  const val = e.target.value
+                  setEducationState(val)
+                  setEducationLga("")
+                }}
                 className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)]"
-              />
+              >
+                <option value="">-- Select Institution State --</option>
+                {NIGERIA_STATES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>
               <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
                 LGA of Institution *
               </label>
-              <input
-                type="text"
+              <select
                 required
                 value={educationLga}
                 onChange={(e) => setEducationLga(e.target.value)}
-                placeholder="e.g. Lagos Mainland"
-                className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)]"
-              />
+                disabled={!educationState}
+                className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)] disabled:opacity-50"
+              >
+                <option value="">
+                  {educationState ? "-- Select LGA --" : "-- Select State First --"}
+                </option>
+                {getLgasForState(educationState).map((lga) => (
+                  <option key={lga} value={lga}>
+                    {lga}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>
