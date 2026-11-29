@@ -20,6 +20,7 @@ import {
   ShieldCheck,
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
+import { NIGERIA_STATES, getLgasForState } from "@/lib/nigeria-states"
 
 export default function AdminBioDataNewPage() {
   const router = useRouter()
@@ -574,52 +575,86 @@ export default function AdminBioDataNewPage() {
               <label className="block text-[var(--muted-custom)] mb-1">
                 State of Origin
               </label>
-              <input
-                type="text"
+              <select
                 value={stateOfOrigin}
-                onChange={(e) => setStateOfOrigin(e.target.value)}
-                placeholder="e.g. Kogi"
+                onChange={(e) => {
+                  const val = e.target.value
+                  setStateOfOrigin(val)
+                  setLgaOfOrigin("")
+                }}
                 className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
-              />
+              >
+                <option value="">-- Select State of Origin --</option>
+                {NIGERIA_STATES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>
               <label className="block text-[var(--muted-custom)] mb-1">
                 LGA of Origin
               </label>
-              <input
-                type="text"
+              <select
                 value={lgaOfOrigin}
                 onChange={(e) => setLgaOfOrigin(e.target.value)}
-                placeholder="e.g. Dekina"
-                className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
-              />
+                disabled={!stateOfOrigin}
+                className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none disabled:opacity-50"
+              >
+                <option value="">
+                  {stateOfOrigin ? "-- Select LGA --" : "-- Select State First --"}
+                </option>
+                {getLgasForState(stateOfOrigin).map((lga) => (
+                  <option key={lga} value={lga}>
+                    {lga}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>
               <label className="block text-[var(--muted-custom)] mb-1">
                 Current State of Residence
               </label>
-              <input
-                type="text"
+              <select
                 value={currentState}
-                onChange={(e) => setCurrentState(e.target.value)}
-                placeholder="e.g. FCT Abuja"
+                onChange={(e) => {
+                  const val = e.target.value
+                  setCurrentState(val)
+                  setCurrentLga("")
+                }}
                 className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
-              />
+              >
+                <option value="">-- Select State of Residence --</option>
+                {NIGERIA_STATES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>
               <label className="block text-[var(--muted-custom)] mb-1">
                 Current LGA of Residence
               </label>
-              <input
-                type="text"
+              <select
                 value={currentLga}
                 onChange={(e) => setCurrentLga(e.target.value)}
-                placeholder="e.g. Kuje"
-                className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
-              />
+                disabled={!currentState}
+                className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none disabled:opacity-50"
+              >
+                <option value="">
+                  {currentState ? "-- Select LGA --" : "-- Select State First --"}
+                </option>
+                {getLgasForState(currentState).map((lga) => (
+                  <option key={lga} value={lga}>
+                    {lga}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="sm:col-span-3">
@@ -815,12 +850,12 @@ export default function AdminBioDataNewPage() {
           </div>
         </div>
 
-        {/* SECTION 5: Guarantors (Two guarantors) */}
+        {/* SECTION 5: Guarantors */}
         <div className="rounded-xl border rule bg-[var(--surface)] p-6 space-y-6">
           <div className="flex items-center gap-2 border-b rule pb-3">
             <Users className="h-4 w-4 text-[var(--brass)]" />
             <h2 className="font-heading text-sm font-semibold uppercase tracking-wider text-[var(--ink)]">
-              5. Guarantors (Two Required)
+              5. Guarantors (Optional)
             </h2>
           </div>
 
@@ -1104,28 +1139,45 @@ export default function AdminBioDataNewPage() {
               <label className="block text-[var(--muted-custom)] mb-1">
                 State of Institution *
               </label>
-              <input
-                type="text"
+              <select
                 required
                 value={educationState}
-                onChange={(e) => setEducationState(e.target.value)}
-                placeholder="e.g. Lagos State / FCT Abuja"
+                onChange={(e) => {
+                  const val = e.target.value
+                  setEducationState(val)
+                  setEducationLga("")
+                }}
                 className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
-              />
+              >
+                <option value="">-- Select Institution State --</option>
+                {NIGERIA_STATES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>
               <label className="block text-[var(--muted-custom)] mb-1">
                 LGA of Institution *
               </label>
-              <input
-                type="text"
+              <select
                 required
                 value={educationLga}
                 onChange={(e) => setEducationLga(e.target.value)}
-                placeholder="e.g. Lagos Mainland"
-                className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
-              />
+                disabled={!educationState}
+                className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none disabled:opacity-50"
+              >
+                <option value="">
+                  {educationState ? "-- Select LGA --" : "-- Select State First --"}
+                </option>
+                {getLgasForState(educationState).map((lga) => (
+                  <option key={lga} value={lga}>
+                    {lga}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>
