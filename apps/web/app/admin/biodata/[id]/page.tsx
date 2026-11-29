@@ -29,8 +29,10 @@ import {
   Loader2,
   Pencil,
   X,
+  Eye,
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
+import { DossierDocument } from "./dossier-document"
 
 interface Guarantor {
   full_name: string
@@ -136,6 +138,9 @@ export default function AdminBioDataDetailPage() {
   // ID card toggle confirmation modal state
   const [showToggleCardModal, setShowToggleCardModal] = React.useState(false)
   const [togglingCard, setTogglingCard] = React.useState(false)
+
+  // Dossier letterhead preview modal state
+  const [showDossierPreview, setShowDossierPreview] = React.useState(false)
 
   const loadRecord = async () => {
     try {
@@ -325,7 +330,8 @@ export default function AdminBioDataDetailPage() {
   }`.trim()
 
   return (
-    <div className="space-y-6 pb-12">
+    <>
+      <div className="space-y-6 pb-12 print:hidden">
       {/* Top Bar */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <div className="flex items-center gap-3">
@@ -379,8 +385,17 @@ export default function AdminBioDataDetailPage() {
           </button>
 
           <button
+            onClick={() => setShowDossierPreview(true)}
+            className="flex items-center gap-1.5 rounded border border-[#509a2b]/40 bg-[#509a2b]/10 px-3 py-1.5 font-mono text-xs text-[#59A132] hover:bg-[#509a2b]/20 transition-colors"
+            title="Preview official TR3-G Letterhead Dossier before printing"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            <span>Preview Dossier</span>
+          </button>
+
+          <button
             onClick={handlePrint}
-            className="flex items-center gap-1.5 rounded border rule bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--ink)] hover:border-[var(--brass)] transition-colors"
+            className="flex items-center gap-1.5 rounded border border-[var(--brass)]/40 bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--ink)] hover:border-[var(--brass)] hover:text-[var(--brass)] transition-colors"
           >
             <Printer className="h-3.5 w-3.5 text-[var(--brass)]" />
             <span>Print Dossier</span>
@@ -1350,6 +1365,83 @@ export default function AdminBioDataDetailPage() {
           </div>
         </div>
       )}
-    </div>
+      </div>
+
+      {/* Dedicated TR3-G Official Letterhead Dossier for Browser Print Engine */}
+      <div className="hidden print:block">
+        <DossierDocument record={record} />
+      </div>
+
+      {/* On-Screen Letterhead Dossier Preview Modal */}
+      {showDossierPreview && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-4 overflow-y-auto print:hidden">
+          <div className="my-auto w-full max-w-5xl rounded-xl border border-[var(--brass)]/40 bg-[var(--surface)] p-4 sm:p-6 shadow-2xl space-y-4">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between border-b rule pb-3">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-full bg-[var(--brass)]/15 text-[var(--brass)]">
+                  <Printer className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-heading text-lg font-bold text-[var(--ink)]">
+                    TR3-G Official Letterhead Dossier Preview
+                  </h3>
+                  <p className="font-mono text-xs text-[var(--muted-custom)]">
+                    Staff UID: {record.staff_uid} • {fullName} • Formatted for standard A4 Letterhead
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handlePrint}
+                  className="btn-brass px-4 py-2 text-xs font-mono font-semibold flex items-center gap-2 rounded shadow"
+                >
+                  <Printer className="h-4 w-4" />
+                  <span>Print / Save as PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowDossierPreview(false)}
+                  className="rounded p-2 text-[var(--muted-custom)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)]"
+                  title="Close Preview"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Body: Scrollable visual preview of both letterhead pages */}
+            <div className="max-h-[75vh] overflow-y-auto p-4 bg-slate-900/60 rounded-lg flex flex-col items-center gap-6 border rule">
+              <div className="shadow-2xl rounded overflow-hidden">
+                <DossierDocument record={record} />
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="flex items-center justify-between pt-2 border-t rule text-xs font-mono text-[var(--muted-custom)]">
+              <span>Both Page 1 and Page 2 fit precisely within the TR3-G corporate letterhead margins.</span>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowDossierPreview(false)}
+                  className="btn-outline px-4 py-1.5 text-xs font-mono"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePrint}
+                  className="btn-brass px-4 py-1.5 text-xs font-mono font-semibold flex items-center gap-2 rounded"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  <span>Print Dossier</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   )
 }
