@@ -183,6 +183,13 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    if (!passportUrl?.trim()) {
+      return NextResponse.json(
+        { error: "Applicant passport photograph is compulsory. Please upload a clear passport photo." },
+        { status: 400 }
+      )
+    }
+
     // Enforce phone number validation (digits only, strictly 11 or 13 digits)
     const phoneClean = (bodyData.phone_number || "").replace(/\D/g, "")
     if (!phoneClean || (phoneClean.length !== 11 && phoneClean.length !== 13)) {
