@@ -105,10 +105,17 @@ export default function CareersPage() {
     setFormStatus(null)
 
     try {
+      if (form.phone.trim()) {
+        const cleanPhone = form.phone.replace(/\D/g, "")
+        if (cleanPhone.length !== 11 && cleanPhone.length !== 13) {
+          throw new Error("Phone Number must contain only numbers and be exactly 11 or 13 digits (e.g. 08012345678 or 2348012345678).")
+        }
+      }
+
       const formData = new FormData()
       formData.append("fullName", form.fullName)
       formData.append("email", form.email)
-      formData.append("phone", form.phone)
+      formData.append("phone", form.phone.trim() ? form.phone.replace(/\D/g, "") : "")
       formData.append("link", form.link)
       formData.append("careerId", selectedRole)
       formData.append("coverNote", form.coverNote)
@@ -358,11 +365,17 @@ export default function CareersPage() {
                 <label className="block font-mono text-xs text-[var(--muted-custom)]">Phone Number</label>
                 <input
                   type="tel"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={13}
                   value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  placeholder="+234 ..."
+                  onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, "").slice(0, 13) })}
+                  placeholder="e.g. 08012345678 or 2348012345678"
                   className="mt-2 w-full rounded border rule bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)]"
                 />
+                <p className="mt-1 text-[11px] text-[var(--muted-custom)]">
+                  Numbers only. 11 or 13 digits if provided.
+                </p>
               </div>
 
               <div>

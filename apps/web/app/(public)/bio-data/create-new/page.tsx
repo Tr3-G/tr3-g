@@ -94,6 +94,26 @@ export default function PublicBioDataCreatePage() {
       return
     }
 
+    const cleanPhone = phone.replace(/\D/g, "")
+    if (cleanPhone.length !== 11 && cleanPhone.length !== 13) {
+      setError("Primary Phone Number must contain only numbers and be exactly 11 or 13 digits (e.g. 08012345678 or 2348012345678).")
+      return
+    }
+
+    if (phone2.trim()) {
+      const cleanPhone2 = phone2.replace(/\D/g, "")
+      if (cleanPhone2.length !== 11 && cleanPhone2.length !== 13) {
+        setError("Secondary Phone Number must contain only numbers and be exactly 11 or 13 digits (e.g. 08012345678 or 2348012345678).")
+        return
+      }
+    }
+
+    const cleanNin = nin.replace(/\D/g, "")
+    if (cleanNin.length !== 11) {
+      setError("National Identification Number (NIN) must contain only numbers and be exactly 11 digits.")
+      return
+    }
+
     if (!schoolName.trim()) {
       setError("Please enter your school or institution name in the Educational Background section.")
       return
@@ -124,8 +144,8 @@ export default function PublicBioDataCreatePage() {
         last_name: lastName.trim(),
         other_name: otherName.trim(),
         email: email.trim(),
-        phone_number: phone.trim(),
-        phone_number_2: phone2.trim(),
+        phone_number: cleanPhone,
+        phone_number_2: phone2.trim() ? phone2.replace(/\D/g, "") : "",
         marital_status: maritalStatus,
         date_of_birth: dob,
         gender: gender,
@@ -143,7 +163,7 @@ export default function PublicBioDataCreatePage() {
         id_card_front_url: idFrontUrl,
         id_card_back_url: idBackUrl,
 
-        identification_nin: nin.trim(),
+        identification_nin: cleanNin,
         designation: designation.trim(),
         department: department.trim(),
         workstation: workstation.trim(),
@@ -384,12 +404,18 @@ export default function PublicBioDataCreatePage() {
               </label>
               <input
                 type="tel"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={13}
                 required
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+234 800 000 0000"
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 13))}
+                placeholder="e.g. 08012345678 or 2348012345678"
                 className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)]"
               />
+              <p className="mt-1 text-[11px] text-[var(--muted-custom)]">
+                Numbers only. Must be 11 digits (e.g. 080...) or 13 digits (e.g. 234...).
+              </p>
             </div>
           </div>
 
@@ -400,11 +426,17 @@ export default function PublicBioDataCreatePage() {
               </label>
               <input
                 type="tel"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={13}
                 value={phone2}
-                onChange={(e) => setPhone2(e.target.value)}
-                placeholder="+234 800 000 0000"
+                onChange={(e) => setPhone2(e.target.value.replace(/\D/g, "").slice(0, 13))}
+                placeholder="e.g. 08012345678 or 2348012345678"
                 className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)]"
               />
+              <p className="mt-1 text-[11px] text-[var(--muted-custom)]">
+                Numbers only. 11 or 13 digits if provided.
+              </p>
             </div>
 
             <div>
@@ -670,12 +702,18 @@ export default function PublicBioDataCreatePage() {
             </label>
             <input
               type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={11}
               required
               value={nin}
-              onChange={(e) => setNin(e.target.value)}
-              placeholder="11-digit NIN"
+              onChange={(e) => setNin(e.target.value.replace(/\D/g, "").slice(0, 11))}
+              placeholder="11-digit NIN (numbers only)"
               className="w-full sm:max-w-md rounded border rule bg-[var(--bg)] px-3 py-2 font-mono text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)] tracking-wider"
             />
+            <p className="mt-1 text-[11px] text-[var(--muted-custom)]">
+              Numbers only. Must be strictly 11 digits.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
