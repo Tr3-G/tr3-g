@@ -18,6 +18,10 @@ const nextConfig: NextConfig = {
         source: "/robots",
         destination: "/robots.txt",
       },
+      {
+        source: "/sitemap.txt",
+        destination: "/sitemap.xml",
+      },
     ]
   },
 }
