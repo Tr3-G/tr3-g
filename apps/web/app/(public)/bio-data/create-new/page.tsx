@@ -18,8 +18,10 @@ import {
   Sparkles,
   GraduationCap,
   ShieldCheck,
+  Landmark,
 } from "lucide-react"
 import { NIGERIA_STATES, getLgasForState } from "@/lib/nigeria-states"
+import { NIGERIAN_BANKS } from "@/lib/nigeria-banks"
 
 export default function PublicBioDataCreatePage() {
   const [submitting, setSubmitting] = React.useState(false)
@@ -84,6 +86,12 @@ export default function PublicBioDataCreatePage() {
   const [educationLga, setEducationLga] = React.useState("")
   const [educationAddress, setEducationAddress] = React.useState("")
   const [yearsSpent, setYearsSpent] = React.useState("")
+
+  // Bank Information
+  const [bankName, setBankName] = React.useState("")
+  const [bankCode, setBankCode] = React.useState("")
+  const [accountNumber, setAccountNumber] = React.useState("")
+  const [accountName, setAccountName] = React.useState("")
 
   // Attestation & Consent
   const [consentAttestation, setConsentAttestation] = React.useState(false)
@@ -171,6 +179,12 @@ export default function PublicBioDataCreatePage() {
       formData.append("education_lga", educationLga.trim())
       formData.append("education_address", educationAddress.trim())
       formData.append("years_spent", yearsSpent.trim())
+
+      // Bank Information
+      formData.append("bank_name", bankName.trim())
+      formData.append("bank_code", bankCode.trim())
+      formData.append("account_number", accountNumber.trim())
+      formData.append("account_name", accountName.trim())
 
       // Attestation & Consent
       formData.append("consent_attestation", consentAttestation ? "true" : "false")
@@ -1084,13 +1098,93 @@ export default function PublicBioDataCreatePage() {
           </div>
         </section>
 
-        {/* 7. ATTESTATION & CONSENT */}
+        {/* 7. BANK & SETTLEMENT INFORMATION */}
+        <section className="rounded-lg border rule bg-[var(--surface)] p-6 sm:p-8 space-y-6">
+          <div className="flex items-center gap-3 border-b rule pb-4">
+            <Landmark className="h-5 w-5 brass-text shrink-0" />
+            <div>
+              <h2 className="font-display text-xl font-bold text-[var(--ink)]">
+                7. Bank & Settlement Information
+              </h2>
+              <p className="text-xs text-[var(--muted-custom)]">
+                Official banking details for corporate payroll, disbursements, and financial compliance.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+              <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
+                Bank Name
+              </label>
+              <select
+                value={bankName}
+                onChange={(e) => {
+                  const selectedName = e.target.value
+                  setBankName(selectedName)
+                  const found = NIGERIAN_BANKS.find((b) => b.name === selectedName)
+                  setBankCode(found?.code || "")
+                }}
+                className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+              >
+                <option value="">-- Select Bank Name --</option>
+                {NIGERIAN_BANKS.map((b) => (
+                  <option key={`${b.code}-${b.name}`} value={b.name}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
+                Bank Code / Sort Code
+              </label>
+              <input
+                type="text"
+                readOnly
+                value={bankCode}
+                placeholder="Auto-populated bank code"
+                className="w-full rounded border rule bg-[var(--bg)]/50 px-3 py-2 text-sm text-[var(--brass)] font-mono outline-none tracking-widest cursor-not-allowed"
+              />
+            </div>
+
+            <div>
+              <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
+                Account Number (NUBAN)
+              </label>
+              <input
+                type="text"
+                maxLength={10}
+                value={accountNumber}
+                onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, ""))}
+                placeholder="10-digit NUBAN account number"
+                className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] font-mono outline-none focus:border-[var(--brass)] tracking-wider"
+              />
+            </div>
+
+            <div>
+              <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
+                Account Name
+              </label>
+              <input
+                type="text"
+                value={accountName}
+                onChange={(e) => setAccountName(e.target.value)}
+                placeholder="Account name as registered with bank"
+                className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* 8. ATTESTATION & CONSENT */}
         <section className="rounded-lg border border-[var(--brass)]/30 bg-[var(--surface)] p-6 sm:p-8 space-y-5 shadow-lg">
           <div className="flex items-center gap-3 border-b rule pb-4">
             <ShieldCheck className="h-5 w-5 text-emerald-400 shrink-0" />
             <div>
               <h2 className="font-display text-xl font-bold text-[var(--ink)]">
-                7. Attestation & Legal Consent
+                8. Attestation & Legal Consent
               </h2>
               <p className="text-xs text-[var(--muted-custom)]">
                 Mandatory verification declaration and personal data processing authorization.

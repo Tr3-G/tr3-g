@@ -178,6 +178,11 @@ export interface BioData {
   years_spent?: string
   consent_attestation?: boolean
 
+  bank_name?: string
+  bank_code?: string
+  account_number?: string
+  account_name?: string
+
   status: "pending" | "verified" | "active" | "archived"
   created_at: string
   updated_at: string
@@ -385,6 +390,10 @@ async function ensureSchema() {
           education_address text NOT NULL DEFAULT '',
           years_spent text NOT NULL DEFAULT '',
           consent_attestation boolean NOT NULL DEFAULT false,
+          bank_name text NOT NULL DEFAULT '',
+          bank_code text NOT NULL DEFAULT '',
+          account_number text NOT NULL DEFAULT '',
+          account_name text NOT NULL DEFAULT '',
           status text NOT NULL DEFAULT 'pending',
           created_at timestamptz NOT NULL,
           updated_at timestamptz NOT NULL
@@ -911,6 +920,10 @@ function fromBioData(row: any): BioData {
     education_address: row.education_address || "",
     years_spent: row.years_spent || "",
     consent_attestation: Boolean(row.consent_attestation),
+    bank_name: row.bank_name || "",
+    bank_code: row.bank_code || "",
+    account_number: row.account_number || "",
+    account_name: row.account_name || "",
     status: row.status,
     created_at: iso(row.created_at),
     updated_at: iso(row.updated_at),
@@ -952,6 +965,7 @@ export async function createBioData(data: Partial<BioData>): Promise<BioData> {
       designation, company_email, department, idcard, reference, workstation,
       highest_education_level, school_name, education_state, education_lga, education_address, years_spent,
       consent_attestation,
+      bank_name, bank_code, account_number, account_name,
       status, created_at, updated_at
     ) VALUES (
       ${id},
@@ -992,6 +1006,10 @@ export async function createBioData(data: Partial<BioData>): Promise<BioData> {
       ${data.education_address || ""},
       ${data.years_spent || ""},
       ${Boolean(data.consent_attestation)},
+      ${data.bank_name || ""},
+      ${data.bank_code || ""},
+      ${data.account_number || ""},
+      ${data.account_name || ""},
       ${data.status || "pending"},
       ${now},
       ${now}
@@ -1018,6 +1036,7 @@ export async function updateBioData(id: string, updates: Partial<BioData>): Prom
     "designation", "company_email", "department", "idcard", "reference", "workstation",
     "highest_education_level", "school_name", "education_state", "education_lga", "education_address", "years_spent",
     "consent_attestation",
+    "bank_name", "bank_code", "account_number", "account_name",
     "status", "updated_at"
   ]) {
     if (key in values) {
