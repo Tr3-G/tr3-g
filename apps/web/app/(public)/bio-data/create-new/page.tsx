@@ -953,20 +953,6 @@ export default function PublicBioDataCreatePage() {
               />
             </div>
           </div>
-
-          <div className="flex items-center gap-3 border-t rule pt-4">
-            <label className="flex items-center gap-3 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={idCard}
-                onChange={(e) => setIdCard(e.target.checked)}
-                className="h-4 w-4 rounded accent-[var(--brass)]"
-              />
-              <span className="font-mono text-xs text-[var(--ink)]">
-                Issue Physical TR3-G Smart ID Card upon verification
-              </span>
-            </label>
-          </div>
         </section>
 
         {/* 6. EDUCATIONAL BACKGROUND */}
