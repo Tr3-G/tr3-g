@@ -20,7 +20,7 @@ import {
   Loader2,
 } from "lucide-react"
 import { NIGERIA_STATES, getLgasForState } from "@/lib/nigeria-states"
-import { compressImage } from "@/lib/client-compress"
+import { compressImage, uploadPublicFile } from "@/lib/client-compress"
 
 function GuarantorFormContent() {
   const searchParams = useSearchParams()
@@ -63,6 +63,7 @@ function GuarantorFormContent() {
 
   // Status
   const [submitting, setSubmitting] = React.useState(false)
+  const [statusMessage, setStatusMessage] = React.useState("")
   const [error, setError] = React.useState("")
   const [submittedData, setSubmittedData] = React.useState<{
     id: string
@@ -143,36 +144,42 @@ function GuarantorFormContent() {
 
     try {
       setSubmitting(true)
-      const formData = new FormData()
-      formData.append("staff_uid", staffUid.trim().toUpperCase())
-      formData.append("first_name", firstName.trim())
-      formData.append("last_name", lastName.trim())
-      formData.append("other_names", otherNames.trim())
-      formData.append("email", email.trim())
-      formData.append("phone", phone.trim())
-      formData.append("alternate_phone", alternatePhone.trim())
-      formData.append("relationship", relationship.trim())
-      formData.append("occupation", occupation.trim())
-      formData.append("organization", organization.trim())
-      formData.append("state", state.trim())
-      formData.append("lga", lga.trim())
-      formData.append("address", address.trim())
-      formData.append("consent_attestation", consentAttestation ? "true" : "false")
+      setStatusMessage("Uploading guarantor verification files...")
 
-      // Files - Compress images client-side before upload to prevent HTTP 413 Payload Too Large
-      const [compressedPassport, compressedSig, compressedId] = await Promise.all([
-        compressImage(passportFile),
-        compressImage(signatureFile),
-        compressImage(idCardFile),
+      // 1. Upload files individually with client-side compression
+      const [passportUrl, signatureUrl, idCardUrl] = await Promise.all([
+        passportFile ? uploadPublicFile(passportFile, "tr3g/guarantors", "guarantor_passport") : Promise.resolve(""),
+        signatureFile ? uploadPublicFile(signatureFile, "tr3g/guarantors", "guarantor_sig") : Promise.resolve(""),
+        idCardFile ? uploadPublicFile(idCardFile, "tr3g/guarantors", "guarantor_id") : Promise.resolve(""),
       ])
 
-      if (compressedPassport) formData.append("passport", compressedPassport)
-      if (compressedSig) formData.append("signature", compressedSig)
-      if (compressedId) formData.append("id_card", compressedId)
+      setStatusMessage("Registering Guarantor Attestation...")
+
+      // 2. Submit lightweight JSON payload (less than 2KB!) - guaranteed never to exceed 413 limits
+      const payload = {
+        staff_uid: staffUid.trim().toUpperCase(),
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
+        other_names: otherNames.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        alternate_phone: alternatePhone.trim(),
+        relationship: relationship.trim(),
+        occupation: occupation.trim(),
+        organization: organization.trim(),
+        state: state.trim(),
+        lga: lga.trim(),
+        address: address.trim(),
+        passport_url: passportUrl,
+        signature_url: signatureUrl,
+        id_card_url: idCardUrl,
+        consent_attestation: Boolean(consentAttestation),
+      }
 
       const res = await fetch("/api/public/guarantor", {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       })
 
       const contentType = res.headers.get("content-type") || ""
@@ -185,6 +192,7 @@ function GuarantorFormContent() {
         if (
           res.status === 413 ||
           text.includes("Request Entity Too Large") ||
+          text.includes("Content Too Large") ||
           text.includes("too large")
         ) {
           throw new Error(
@@ -207,6 +215,7 @@ function GuarantorFormContent() {
       setError(err.message || "An unexpected error occurred during submission.")
     } finally {
       setSubmitting(false)
+      setStatusMessage("")
     }
   }
 
@@ -722,7 +731,7 @@ function GuarantorFormContent() {
             {submitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Submitting Attestation...</span>
+                <span>{statusMessage || "Submitting Attestation..."}</span>
               </>
             ) : (
               <>

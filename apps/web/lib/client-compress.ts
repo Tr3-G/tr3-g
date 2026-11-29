@@ -1,13 +1,13 @@
 /**
  * Client-side image downscaling and compression utility using HTML Canvas.
- * Compresses heavy smartphone/camera photos (e.g. 5MB - 20MB) to 150KB - 300KB
+ * Compresses heavy smartphone/camera photos (e.g. 5MB - 20MB) to ~60KB - 150KB
  * so multipart uploads never hit HTTP 413 "Request Entity Too Large" limits.
  */
 export async function compressImage(
   file: File | null,
-  maxWidth = 1280,
-  maxHeight = 1280,
-  quality = 0.82
+  maxWidth = 1000,
+  maxHeight = 1000,
+  quality = 0.75
 ): Promise<File | null> {
   if (!file) return null
 
@@ -20,8 +20,8 @@ export async function compressImage(
     return file
   }
 
-  // If already under 350KB, no need to compress
-  if (file.size <= 350 * 1024) {
+  // If already under 150KB, no need to compress further
+  if (file.size <= 150 * 1024) {
     return file
   }
 
@@ -81,4 +81,47 @@ export async function compressImage(
       resolve(file)
     }
   })
+}
+
+/**
+ * Uploads an individual file to the server after client-side compression.
+ * Uploading each asset separately guarantees that no single HTTP request exceeds
+ * the server or reverse-proxy payload limits.
+ */
+export async function uploadPublicFile(
+  rawFile: File | null,
+  folder = "tr3g/biodata",
+  prefix = "asset"
+): Promise<string> {
+  if (!rawFile || rawFile.size === 0) return ""
+
+  // 1. Compress image client-side to keep under 150KB
+  const compressed = await compressImage(rawFile, 1000, 1000, 0.75)
+  const fileToUpload = compressed || rawFile
+
+  const formData = new FormData()
+  formData.append("file", fileToUpload)
+  formData.append("folder", folder)
+  formData.append("prefix", prefix)
+
+  const res = await fetch("/api/public/upload", {
+    method: "POST",
+    body: formData,
+  })
+
+  const contentType = res.headers.get("content-type") || ""
+  if (!contentType.includes("application/json")) {
+    const text = await res.text()
+    if (res.status === 413 || text.includes("Entity Too Large") || text.includes("too large")) {
+      throw new Error(`File "${rawFile.name}" is too large for upload. Please select a smaller photo.`)
+    }
+    throw new Error(text || `Upload error (${res.status})`)
+  }
+
+  const data = await res.json()
+  if (!res.ok) {
+    throw new Error(data.error || "File upload failed")
+  }
+
+  return data.url || data.secure_url || ""
 }
