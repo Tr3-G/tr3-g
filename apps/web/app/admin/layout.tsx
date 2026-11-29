@@ -76,9 +76,9 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[var(--bg)] text-[var(--ink)]">
+    <div className="flex h-screen overflow-hidden bg-[var(--bg)] text-[var(--ink)] print:block print:h-auto print:overflow-visible print:bg-white print:text-black">
       {/* Sidebar for Desktop */}
-      <aside className="hidden w-64 shrink-0 flex-col h-full border-r rule bg-[var(--surface)] lg:flex">
+      <aside className="hidden w-64 shrink-0 flex-col h-full border-r rule bg-[var(--surface)] lg:flex print:hidden">
         {/* Sidebar Header with Brand Logo */}
         <div className="flex h-16 shrink-0 items-center justify-between border-b rule px-5">
           <Link href="/admin" className="flex items-center gap-2.5">
@@ -140,9 +140,9 @@ function AdminShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Main Area */}
-      <div className="flex flex-1 flex-col h-full overflow-hidden">
+      <div className="flex flex-1 flex-col h-full overflow-hidden print:block print:h-auto print:overflow-visible">
         {/* Top Header - Fixed and never scrolls with page content */}
-        <header className="shrink-0 z-30 flex h-16 items-center justify-between border-b rule bg-[var(--bg)]/95 px-4 backdrop-blur sm:px-6 shadow-sm">
+        <header className="shrink-0 z-30 flex h-16 items-center justify-between border-b rule bg-[var(--bg)]/95 px-4 backdrop-blur sm:px-6 shadow-sm print:hidden">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
@@ -196,7 +196,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
 
         {/* Mobile Navigation Drawer */}
         {mobileOpen && (
-          <div className="border-b rule bg-[var(--surface)] p-4 lg:hidden shrink-0 max-h-72 overflow-y-auto">
+          <div className="border-b rule bg-[var(--surface)] p-4 lg:hidden shrink-0 max-h-72 overflow-y-auto print:hidden">
             <nav className="space-y-1 font-mono text-xs">
               {navItems.map((item) => {
                 const isActive = item.exact
@@ -224,8 +224,8 @@ function AdminShell({ children }: { children: React.ReactNode }) {
         )}
 
         {/* Content Body - Only this container scrolls */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-          <div className="mx-auto max-w-7xl">{children}</div>
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 print:p-0 print:m-0 print:overflow-visible print:h-auto print:block">
+          <div className="mx-auto max-w-7xl print:max-w-none print:w-full print:p-0 print:m-0">{children}</div>
         </main>
       </div>
     </div>
