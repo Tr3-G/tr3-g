@@ -23,6 +23,8 @@ import {
   Users,
   FileText,
   Trash2,
+  GraduationCap,
+  ShieldCheck,
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
 
@@ -64,6 +66,13 @@ interface BioDataRecord {
   current_lga?: string
   current_address?: string
   country?: string
+  highest_education_level?: string
+  school_name?: string
+  education_state?: string
+  education_lga?: string
+  education_address?: string
+  years_spent?: string
+  consent_attestation?: boolean
   staff_uid: string
   created_at: string
 }
@@ -690,6 +699,87 @@ export default function AdminBioDataDetailPage() {
               <span className="text-[var(--muted-custom)] block text-[11px]">Address:</span>
               <p className="text-[var(--ink)] text-xs">
                 {record.guarantor_2?.address || "Not provided"}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Educational Background */}
+        <div className="rounded-xl border rule bg-[var(--surface)] p-6 space-y-4">
+          <div className="flex items-center justify-between border-b rule pb-3">
+            <div className="flex items-center gap-2">
+              <GraduationCap className="h-5 w-5 text-[var(--brass)]" />
+              <h3 className="font-heading text-sm font-semibold uppercase tracking-wider text-[var(--ink)]">
+                Educational Background
+              </h3>
+            </div>
+            {record.highest_education_level && (
+              <span className="rounded-full bg-[var(--brass)]/15 border border-[var(--brass)]/30 px-3 py-0.5 font-mono text-[11px] font-semibold text-[var(--brass)]">
+                {record.highest_education_level}
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 font-mono text-xs">
+            <div className="rounded-lg border rule bg-[var(--bg)] p-3 space-y-1">
+              <span className="text-[var(--muted-custom)] text-[11px] block">School / Institution</span>
+              <p className="font-semibold text-[var(--ink)] text-sm">
+                {record.school_name || "Not provided"}
+              </p>
+            </div>
+
+            <div className="rounded-lg border rule bg-[var(--bg)] p-3 space-y-1">
+              <span className="text-[var(--muted-custom)] text-[11px] block">Highest Level Attained</span>
+              <p className="font-semibold text-[var(--ink)] text-sm">
+                {record.highest_education_level || "Not specified"}
+              </p>
+            </div>
+
+            <div className="rounded-lg border rule bg-[var(--bg)] p-3 space-y-1">
+              <span className="text-[var(--muted-custom)] text-[11px] block">Years Spent / Duration</span>
+              <p className="font-semibold text-[var(--ink)] text-sm">
+                {record.years_spent || "Not specified"}
+              </p>
+            </div>
+
+            <div className="rounded-lg border rule bg-[var(--bg)] p-3 space-y-1">
+              <span className="text-[var(--muted-custom)] text-[11px] block">Institution State</span>
+              <p className="text-[var(--ink)] font-medium">
+                {record.education_state || "N/A"}
+              </p>
+            </div>
+
+            <div className="rounded-lg border rule bg-[var(--bg)] p-3 space-y-1">
+              <span className="text-[var(--muted-custom)] text-[11px] block">Institution LGA</span>
+              <p className="text-[var(--ink)] font-medium">
+                {record.education_lga || "N/A"}
+              </p>
+            </div>
+
+            <div className="rounded-lg border rule bg-[var(--bg)] p-3 space-y-1 md:col-span-2 lg:col-span-1">
+              <span className="text-[var(--muted-custom)] text-[11px] block">Institution Physical Address</span>
+              <p className="text-[var(--ink)] font-medium truncate">
+                {record.education_address || "N/A"}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Attestation & Consent Status */}
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <ShieldCheck className="h-6 w-6 text-emerald-400 shrink-0 mt-0.5" />
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs font-bold uppercase tracking-wider text-emerald-400">
+                  Data Consent & Attestation
+                </span>
+                <span className="rounded bg-emerald-500/20 text-emerald-300 px-2 py-0.5 font-mono text-[10px] font-semibold">
+                  {record.consent_attestation ? "VERIFIED & ATTESTED" : "PENDING ATTESTATION"}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-[var(--muted-custom)] leading-relaxed">
+                Staff member consented to personal and educational background data verification and attested that all supplied records are authentic.
               </p>
             </div>
           </div>

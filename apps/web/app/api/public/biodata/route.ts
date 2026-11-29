@@ -116,6 +116,33 @@ export async function POST(request: NextRequest) {
         idcard: formData.get("idcard") === "true" || formData.get("idcard") === "on",
         reference: (formData.get("reference") as string) || "",
         workstation: (formData.get("workstation") as string) || "",
+
+        // Educational Background
+        highest_education_level:
+          (formData.get("highest_education_level") as string) ||
+          (formData.get("highest_level_of_education") as string) ||
+          "",
+        school_name: (formData.get("school_name") as string) || "",
+        education_state:
+          (formData.get("education_state") as string) ||
+          (formData.get("school_state") as string) ||
+          "",
+        education_lga:
+          (formData.get("education_lga") as string) ||
+          (formData.get("school_lga") as string) ||
+          "",
+        education_address:
+          (formData.get("education_address") as string) ||
+          (formData.get("school_address") as string) ||
+          "",
+        years_spent: (formData.get("years_spent") as string) || "",
+
+        // Attestation & Consent
+        consent_attestation:
+          formData.get("consent_attestation") === "true" ||
+          formData.get("consent_attestation") === "on" ||
+          formData.get("consent") === "true" ||
+          formData.get("consent") === "on",
       }
     } else {
       bodyData = await request.json()
@@ -127,6 +154,13 @@ export async function POST(request: NextRequest) {
     if (!bodyData.first_name?.trim() || !bodyData.last_name?.trim() || !bodyData.email?.trim() || !bodyData.phone_number?.trim()) {
       return NextResponse.json(
         { error: "First name, last name, email, and phone number are required." },
+        { status: 400 }
+      )
+    }
+
+    if (!bodyData.consent_attestation) {
+      return NextResponse.json(
+        { error: "You must consent to data processing and attest that all provided information is true." },
         { status: 400 }
       )
     }

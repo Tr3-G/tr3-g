@@ -180,6 +180,13 @@ async function runMigration() {
       idcard boolean NOT NULL DEFAULT false,
       reference text NOT NULL DEFAULT '',
       workstation text NOT NULL DEFAULT '',
+      highest_education_level text NOT NULL DEFAULT '',
+      school_name text NOT NULL DEFAULT '',
+      education_state text NOT NULL DEFAULT '',
+      education_lga text NOT NULL DEFAULT '',
+      education_address text NOT NULL DEFAULT '',
+      years_spent text NOT NULL DEFAULT '',
+      consent_attestation boolean NOT NULL DEFAULT false,
       status text NOT NULL DEFAULT 'pending',
       created_at timestamptz NOT NULL,
       updated_at timestamptz NOT NULL
@@ -275,6 +282,15 @@ async function runMigration() {
     ALTER TABLE applications ALTER COLUMN id TYPE text USING id::text;
     ALTER TABLE applications ALTER COLUMN career_id TYPE text USING career_id::text;
     ALTER TABLE contacts ALTER COLUMN id TYPE text USING id::text;
+
+    -- Biodata Educational Background & Consent Columns
+    ALTER TABLE biodata ADD COLUMN IF NOT EXISTS highest_education_level text NOT NULL DEFAULT '';
+    ALTER TABLE biodata ADD COLUMN IF NOT EXISTS school_name text NOT NULL DEFAULT '';
+    ALTER TABLE biodata ADD COLUMN IF NOT EXISTS education_state text NOT NULL DEFAULT '';
+    ALTER TABLE biodata ADD COLUMN IF NOT EXISTS education_lga text NOT NULL DEFAULT '';
+    ALTER TABLE biodata ADD COLUMN IF NOT EXISTS education_address text NOT NULL DEFAULT '';
+    ALTER TABLE biodata ADD COLUMN IF NOT EXISTS years_spent text NOT NULL DEFAULT '';
+    ALTER TABLE biodata ADD COLUMN IF NOT EXISTS consent_attestation boolean NOT NULL DEFAULT false;
   `)
 
   console.log("✅ DDL schema execution finished successfully.\n")
