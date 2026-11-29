@@ -162,6 +162,7 @@ async function runMigration() {
       date_of_birth text NOT NULL,
       gender text NOT NULL DEFAULT 'Male',
       passport_url text NOT NULL DEFAULT '',
+      signature_url text NOT NULL DEFAULT '',
       state_of_origin text NOT NULL DEFAULT '',
       lga_of_origin text NOT NULL DEFAULT '',
       current_state_of_residence text NOT NULL DEFAULT '',
@@ -291,6 +292,7 @@ async function runMigration() {
     ALTER TABLE biodata ADD COLUMN IF NOT EXISTS education_address text NOT NULL DEFAULT '';
     ALTER TABLE biodata ADD COLUMN IF NOT EXISTS years_spent text NOT NULL DEFAULT '';
     ALTER TABLE biodata ADD COLUMN IF NOT EXISTS consent_attestation boolean NOT NULL DEFAULT false;
+    ALTER TABLE biodata ADD COLUMN IF NOT EXISTS signature_url text NOT NULL DEFAULT '';
   `)
 
   console.log("✅ DDL schema execution finished successfully.\n")

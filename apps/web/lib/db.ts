@@ -128,6 +128,7 @@ export interface Guarantor {
   email: string
   phone: string
   passport_url?: string
+  signature_url?: string
   address: string
 }
 
@@ -145,6 +146,7 @@ export interface BioData {
   date_of_birth: string
   gender: string
   passport_url?: string
+  signature_url?: string
 
   state_of_origin: string
   lga_of_origin: string
@@ -357,6 +359,7 @@ async function ensureSchema() {
           date_of_birth text NOT NULL,
           gender text NOT NULL DEFAULT 'Male',
           passport_url text NOT NULL DEFAULT '',
+          signature_url text NOT NULL DEFAULT '',
           state_of_origin text NOT NULL DEFAULT '',
           lga_of_origin text NOT NULL DEFAULT '',
           current_state_of_residence text NOT NULL DEFAULT '',
@@ -882,6 +885,7 @@ function fromBioData(row: any): BioData {
     date_of_birth: row.date_of_birth,
     gender: row.gender,
     passport_url: row.passport_url,
+    signature_url: row.signature_url || "",
     state_of_origin: row.state_of_origin,
     lga_of_origin: row.lga_of_origin,
     current_state_of_residence: row.current_state_of_residence,
@@ -940,7 +944,7 @@ export async function createBioData(data: Partial<BioData>): Promise<BioData> {
   const rows = await sql`
     INSERT INTO biodata (
       id, staff_uid, first_name, last_name, other_name, email, phone_number, phone_number_2,
-      marital_status, date_of_birth, gender, passport_url,
+      marital_status, date_of_birth, gender, passport_url, signature_url,
       state_of_origin, lga_of_origin, current_state_of_residence, current_lga_of_residence,
       current_residence_address, country, disability,
       guarantor_1, guarantor_2,
@@ -962,6 +966,7 @@ export async function createBioData(data: Partial<BioData>): Promise<BioData> {
       ${data.date_of_birth || ""},
       ${data.gender || "Male"},
       ${data.passport_url || ""},
+      ${data.signature_url || ""},
       ${data.state_of_origin || ""},
       ${data.lga_of_origin || ""},
       ${data.current_state_of_residence || ""},
@@ -1006,7 +1011,7 @@ export async function updateBioData(id: string, updates: Partial<BioData>): Prom
 
   for (const key of [
     "first_name", "last_name", "other_name", "email", "phone_number", "phone_number_2",
-    "marital_status", "date_of_birth", "gender", "passport_url",
+    "marital_status", "date_of_birth", "gender", "passport_url", "signature_url",
     "state_of_origin", "lga_of_origin", "current_state_of_residence", "current_lga_of_residence",
     "current_residence_address", "country", "disability",
     "identification_nin", "id_card_front_url", "id_card_back_url",

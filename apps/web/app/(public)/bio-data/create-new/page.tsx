@@ -51,6 +51,7 @@ export default function PublicBioDataCreatePage() {
   const [g1Phone, setG1Phone] = React.useState("")
   const [g1Address, setG1Address] = React.useState("")
   const [g1Passport, setG1Passport] = React.useState<File | null>(null)
+  const [g1Signature, setG1Signature] = React.useState<File | null>(null)
 
   // Guarantor 2
   const [g2Name, setG2Name] = React.useState("")
@@ -58,10 +59,12 @@ export default function PublicBioDataCreatePage() {
   const [g2Phone, setG2Phone] = React.useState("")
   const [g2Address, setG2Address] = React.useState("")
   const [g2Passport, setG2Passport] = React.useState<File | null>(null)
+  const [g2Signature, setG2Signature] = React.useState<File | null>(null)
 
-  // Identification
+  // Identification & Credentials
   const [nin, setNin] = React.useState("")
   const [passportFile, setPassportFile] = React.useState<File | null>(null)
+  const [signatureFile, setSignatureFile] = React.useState<File | null>(null)
   const [idFrontFile, setIdFrontFile] = React.useState<File | null>(null)
   const [idBackFile, setIdBackFile] = React.useState<File | null>(null)
 
@@ -130,6 +133,7 @@ export default function PublicBioDataCreatePage() {
 
       // Files
       if (passportFile) formData.append("passport", passportFile)
+      if (signatureFile) formData.append("signature", signatureFile)
       if (idFrontFile) formData.append("id_card_front", idFrontFile)
       if (idBackFile) formData.append("id_card_back", idBackFile)
 
@@ -139,12 +143,14 @@ export default function PublicBioDataCreatePage() {
       formData.append("guarantor_1_phone", g1Phone.trim())
       formData.append("guarantor_1_address", g1Address.trim())
       if (g1Passport) formData.append("guarantor_1_passport", g1Passport)
+      if (g1Signature) formData.append("guarantor_1_signature", g1Signature)
 
       formData.append("guarantor_2_name", g2Name.trim())
       formData.append("guarantor_2_email", g2Email.trim())
       formData.append("guarantor_2_phone", g2Phone.trim())
       formData.append("guarantor_2_address", g2Address.trim())
       if (g2Passport) formData.append("guarantor_2_passport", g2Passport)
+      if (g2Signature) formData.append("guarantor_2_signature", g2Signature)
 
       // Identification
       formData.append("identification_nin", nin.trim())
@@ -207,13 +213,13 @@ export default function PublicBioDataCreatePage() {
 
           <div className="my-8 rounded-lg border rule-strong bg-[var(--surface-2)] p-6 max-w-md mx-auto">
             <span className="font-mono text-xs text-[var(--muted-custom)] uppercase">
-              Assigned Institutional UID
+              Enrollment Reference Code
             </span>
             <p className="font-mono text-2xl font-bold brass-text mt-1 tracking-wider">
               {submittedUid}
             </p>
             <p className="mt-2 text-[11px] text-[var(--muted-custom)] font-mono">
-              Please preserve this UID for all internal HR, workstation access, and ID card inquiries.
+              Please preserve this reference for internal records, workstation allocation, and compliance audits.
             </p>
           </div>
 
@@ -411,25 +417,48 @@ export default function PublicBioDataCreatePage() {
             </div>
           </div>
 
-          {/* Passport Photo Upload */}
-          <div>
-            <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
-              Applicant Passport Photograph (File Upload)
-            </label>
-            <div className="mt-1 flex items-center gap-4">
-              <label className="btn-outline flex cursor-pointer items-center gap-2 rounded px-4 py-2 font-mono text-xs">
-                <Upload className="h-4 w-4" />
-                <span>{passportFile ? passportFile.name : "Select Passport Photo"}</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => setPassportFile(e.target.files?.[0] || null)}
-                  className="hidden"
-                />
+          {/* Personal Uploads Grid (Passport & Signature) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
+            <div>
+              <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
+                Applicant Passport Photograph (File Upload)
               </label>
-              <span className="text-xs text-[var(--muted-custom)]">
+              <div className="mt-1 flex items-center gap-3">
+                <label className="btn-outline flex cursor-pointer items-center gap-2 rounded px-4 py-2 font-mono text-xs truncate max-w-full">
+                  <Upload className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{passportFile ? passportFile.name : "Select Passport Photo"}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setPassportFile(e.target.files?.[0] || null)}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+              <p className="mt-1 text-[11px] text-[var(--muted-custom)]">
                 Accepted: JPG, PNG, WEBP (Clear white or light background)
-              </span>
+              </p>
+            </div>
+
+            <div>
+              <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
+                Applicant Official Signature (File Upload)
+              </label>
+              <div className="mt-1 flex items-center gap-3">
+                <label className="btn-outline flex cursor-pointer items-center gap-2 rounded px-4 py-2 font-mono text-xs truncate max-w-full">
+                  <Upload className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{signatureFile ? signatureFile.name : "Upload Signature Image"}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setSignatureFile(e.target.files?.[0] || null)}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+              <p className="mt-1 text-[11px] text-[var(--muted-custom)]">
+                Accepted: JPG, PNG, WEBP (Scanned or photographed signature on white paper)
+              </p>
             </div>
           </div>
         </section>
@@ -598,31 +627,48 @@ export default function PublicBioDataCreatePage() {
               </div>
             </div>
 
+            <div>
+              <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
+                Residential / Office Address *
+              </label>
+              <input
+                type="text"
+                required
+                value={g1Address}
+                onChange={(e) => setG1Address(e.target.value)}
+                placeholder="Address of guarantor 1"
+                className="w-full rounded border rule bg-[var(--bg)] px-3 py-1.5 text-xs text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+              />
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                  Residential / Office Address *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={g1Address}
-                  onChange={(e) => setG1Address(e.target.value)}
-                  placeholder="Address of guarantor 1"
-                  className="w-full rounded border rule bg-[var(--bg)] px-3 py-1.5 text-xs text-[var(--ink)] outline-none focus:border-[var(--brass)]"
-                />
-              </div>
-              <div>
-                <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                  Passport Photograph
+                  Guarantor 1 Passport Photograph
                 </label>
                 <label className="btn-outline flex cursor-pointer items-center gap-2 rounded px-3 py-1.5 font-mono text-xs">
-                  <Upload className="h-3.5 w-3.5" />
-                  <span>{g1Passport ? g1Passport.name : "Upload Guarantor 1 Photo"}</span>
+                  <Upload className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{g1Passport ? g1Passport.name : "Upload Guarantor 1 Photo"}</span>
                   <input
                     type="file"
                     accept="image/*"
                     onChange={(e) => setG1Passport(e.target.files?.[0] || null)}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              <div>
+                <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
+                  Guarantor 1 Signature (File Upload)
+                </label>
+                <label className="btn-outline flex cursor-pointer items-center gap-2 rounded px-3 py-1.5 font-mono text-xs">
+                  <Upload className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{g1Signature ? g1Signature.name : "Upload Guarantor 1 Signature"}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setG1Signature(e.target.files?.[0] || null)}
                     className="hidden"
                   />
                 </label>
@@ -677,31 +723,48 @@ export default function PublicBioDataCreatePage() {
               </div>
             </div>
 
+            <div>
+              <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
+                Residential / Office Address *
+              </label>
+              <input
+                type="text"
+                required
+                value={g2Address}
+                onChange={(e) => setG2Address(e.target.value)}
+                placeholder="Address of guarantor 2"
+                className="w-full rounded border rule bg-[var(--bg)] px-3 py-1.5 text-xs text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+              />
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                  Residential / Office Address *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={g2Address}
-                  onChange={(e) => setG2Address(e.target.value)}
-                  placeholder="Address of guarantor 2"
-                  className="w-full rounded border rule bg-[var(--bg)] px-3 py-1.5 text-xs text-[var(--ink)] outline-none focus:border-[var(--brass)]"
-                />
-              </div>
-              <div>
-                <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
-                  Passport Photograph
+                  Guarantor 2 Passport Photograph
                 </label>
                 <label className="btn-outline flex cursor-pointer items-center gap-2 rounded px-3 py-1.5 font-mono text-xs">
-                  <Upload className="h-3.5 w-3.5" />
-                  <span>{g2Passport ? g2Passport.name : "Upload Guarantor 2 Photo"}</span>
+                  <Upload className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{g2Passport ? g2Passport.name : "Upload Guarantor 2 Photo"}</span>
                   <input
                     type="file"
                     accept="image/*"
                     onChange={(e) => setG2Passport(e.target.files?.[0] || null)}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              <div>
+                <label className="block font-mono text-[11px] text-[var(--muted-custom)] mb-1">
+                  Guarantor 2 Signature (File Upload)
+                </label>
+                <label className="btn-outline flex cursor-pointer items-center gap-2 rounded px-3 py-1.5 font-mono text-xs">
+                  <Upload className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{g2Signature ? g2Signature.name : "Upload Guarantor 2 Signature"}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setG2Signature(e.target.files?.[0] || null)}
                     className="hidden"
                   />
                 </label>
@@ -1032,10 +1095,10 @@ export default function PublicBioDataCreatePage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-lg border rule-strong bg-[var(--surface-2)] p-6">
           <div>
             <p className="font-mono text-xs font-semibold uppercase text-[var(--ink)]">
-              Automated Staff UID Generation
+              Official Enrollment & Verification
             </p>
             <p className="text-xs text-[var(--muted-custom)]">
-              Your official TR3-G Staff UID (TR3G-STF-XXXXXX) will be generated and issued upon saving.
+              All submitted credentials, signatures, and personal documentation will be securely encrypted, archived, and queued for administrative compliance review.
             </p>
           </div>
 
