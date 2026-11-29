@@ -124,6 +124,11 @@ export default function PublicBioDataCreatePage() {
       return
     }
 
+    if (!passportFile) {
+      setError("Applicant passport photograph is compulsory. Please select and upload a clear passport photo.")
+      return
+    }
+
     if (!consentAttestation) {
       setError("You must acknowledge the declaration and check the consent & attestation box before submitting.")
       return
@@ -564,22 +569,23 @@ export default function PublicBioDataCreatePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
             <div>
               <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
-                Applicant Passport Photograph (File Upload)
+                Applicant Passport Photograph (File Upload) <span className="text-red-500 font-bold">* (Compulsory)</span>
               </label>
               <div className="mt-1 flex items-center gap-3">
-                <label className="btn-outline flex cursor-pointer items-center gap-2 rounded px-4 py-2 font-mono text-xs truncate max-w-full">
+                <label className={`btn-outline flex cursor-pointer items-center gap-2 rounded px-4 py-2 font-mono text-xs truncate max-w-full ${!passportFile ? "border-amber-500/50 bg-amber-500/5 text-amber-400" : "border-emerald-500/50 bg-emerald-500/10 text-emerald-400"}`}>
                   <Upload className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{passportFile ? passportFile.name : "Select Passport Photo"}</span>
+                  <span className="truncate">{passportFile ? passportFile.name : "Select Passport Photo (Compulsory)"}</span>
                   <input
                     type="file"
                     accept="image/*"
+                    required
                     onChange={(e) => setPassportFile(e.target.files?.[0] || null)}
                     className="hidden"
                   />
                 </label>
               </div>
               <p className="mt-1 text-[11px] text-[var(--muted-custom)]">
-                Accepted: JPG, PNG, WEBP (Clear white or light background)
+                Accepted: JPG, PNG, WEBP (Clear white or light background) • <strong className="text-amber-400">Compulsory</strong>
               </p>
             </div>
 
