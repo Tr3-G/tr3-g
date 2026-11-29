@@ -3,6 +3,9 @@ import { createBioData, saveImageBytes } from "@/lib/db"
 import { uploadToCloudinary } from "@/lib/cloudinary"
 import { sendBioDataSubmittedEmail } from "@/lib/brevo"
 
+export const dynamic = "force-dynamic"
+export const maxDuration = 60
+
 async function uploadFileHelper(file: File | null, prefix: string): Promise<string> {
   if (!file || file.size === 0) return ""
   try {

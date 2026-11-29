@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@workspace/ui"],
   experimental: {
     agentUpgrade: "security",
+    serverActions: {
+      bodySizeLimit: "10mb",
+    },
   },
 }
 

@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server"
 import { createGuarantorRecord, saveImageBytes } from "@/lib/db"
 import { uploadToCloudinary } from "@/lib/cloudinary"
 
+export const dynamic = "force-dynamic"
+export const maxDuration = 60
+
 async function uploadFileHelper(file: File | null, prefix: string): Promise<string> {
   if (!file || file.size === 0) return ""
   try {
