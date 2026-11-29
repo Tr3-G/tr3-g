@@ -721,7 +721,7 @@ export function DossierDocument({ record }: { record: BioDataRecord }) {
 
                   <div className="h-9 flex items-center justify-between border-b border-slate-300 pb-1">
                     <span className="text-[8.5px] text-slate-600 font-mono">
-                      Authorized Signatory & HR Control
+                      Authorized Signatory & Operations Control
                     </span>
                     {/* Official Seal Placeholder */}
                     <div className="w-10 h-8 rounded border border-dashed border-[#509a2b] flex items-center justify-center text-[6px] font-bold text-[#509a2b] text-center leading-none">
@@ -730,7 +730,7 @@ export function DossierDocument({ record }: { record: BioDataRecord }) {
                   </div>
 
                   <div className="flex items-center justify-between pt-1 text-[8px] text-slate-500 font-mono">
-                    <span>Officer: HR Secretariat</span>
+                    <span>Officer: Operation Manager</span>
                     <span>Status: VERIFIED</span>
                   </div>
                 </div>
