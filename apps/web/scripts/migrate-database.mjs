@@ -254,6 +254,31 @@ async function runMigration() {
       created_at timestamptz NOT NULL
     );
 
+    -- 12. Personnel Guarantor Attestations
+    CREATE TABLE IF NOT EXISTS guarantors (
+      id text PRIMARY KEY,
+      staff_uid text NOT NULL,
+      first_name text NOT NULL,
+      last_name text NOT NULL,
+      other_names text NOT NULL DEFAULT '',
+      email text NOT NULL,
+      phone text NOT NULL,
+      alternate_phone text NOT NULL DEFAULT '',
+      relationship text NOT NULL DEFAULT '',
+      occupation text NOT NULL DEFAULT '',
+      organization text NOT NULL DEFAULT '',
+      state text NOT NULL DEFAULT '',
+      lga text NOT NULL DEFAULT '',
+      address text NOT NULL,
+      passport_url text NOT NULL DEFAULT '',
+      signature_url text NOT NULL DEFAULT '',
+      id_card_url text NOT NULL DEFAULT '',
+      consent_attestation boolean NOT NULL DEFAULT false,
+      status text NOT NULL DEFAULT 'submitted',
+      created_at timestamptz NOT NULL,
+      updated_at timestamptz NOT NULL
+    );
+
     -- Schema Indexes
     CREATE INDEX IF NOT EXISTS content_type_active_sort_idx ON content(type, active, sort_order);
     CREATE INDEX IF NOT EXISTS applications_created_idx ON applications(created_at DESC);
@@ -272,6 +297,8 @@ async function runMigration() {
     CREATE INDEX IF NOT EXISTS audit_logs_action_idx ON audit_logs(action);
     CREATE INDEX IF NOT EXISTS audit_logs_resource_idx ON audit_logs(resource);
     CREATE INDEX IF NOT EXISTS audit_logs_actor_idx ON audit_logs(actor_name);
+    CREATE INDEX IF NOT EXISTS guarantors_created_idx ON guarantors(created_at DESC);
+    CREATE INDEX IF NOT EXISTS guarantors_staff_uid_idx ON guarantors(staff_uid);
 
     -- Column Alterations for Backward Compatibility
     ALTER TABLE applications ADD COLUMN IF NOT EXISTS career_title text;
