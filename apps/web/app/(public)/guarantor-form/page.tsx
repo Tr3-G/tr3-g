@@ -20,6 +20,7 @@ import {
   Loader2,
 } from "lucide-react"
 import { NIGERIA_STATES, getLgasForState } from "@/lib/nigeria-states"
+import { compressImage } from "@/lib/client-compress"
 
 function GuarantorFormContent() {
   const searchParams = useSearchParams()
@@ -158,16 +159,41 @@ function GuarantorFormContent() {
       formData.append("address", address.trim())
       formData.append("consent_attestation", consentAttestation ? "true" : "false")
 
-      if (passportFile) formData.append("passport", passportFile)
-      if (signatureFile) formData.append("signature", signatureFile)
-      if (idCardFile) formData.append("id_card", idCardFile)
+      // Files - Compress images client-side before upload to prevent HTTP 413 Payload Too Large
+      const [compressedPassport, compressedSig, compressedId] = await Promise.all([
+        compressImage(passportFile),
+        compressImage(signatureFile),
+        compressImage(idCardFile),
+      ])
+
+      if (compressedPassport) formData.append("passport", compressedPassport)
+      if (compressedSig) formData.append("signature", compressedSig)
+      if (compressedId) formData.append("id_card", compressedId)
 
       const res = await fetch("/api/public/guarantor", {
         method: "POST",
         body: formData,
       })
 
-      const data = await res.json()
+      const contentType = res.headers.get("content-type") || ""
+      let data: any = {}
+
+      if (contentType.includes("application/json")) {
+        data = await res.json()
+      } else {
+        const text = await res.text()
+        if (
+          res.status === 413 ||
+          text.includes("Request Entity Too Large") ||
+          text.includes("too large")
+        ) {
+          throw new Error(
+            "Uploaded file size exceeds the server limit. Please choose a smaller photo or document."
+          )
+        }
+        throw new Error(text || `Server error (${res.status})`)
+      }
+
       if (!res.ok) {
         throw new Error(data.error || "Failed to submit guarantor attestation.")
       }
