@@ -20,6 +20,8 @@ import {
   ShieldCheck,
   Landmark,
   Copy,
+  Mail,
+  Loader2,
 } from "lucide-react"
 import { NIGERIA_STATES, getLgasForState } from "@/lib/nigeria-states"
 import { NIGERIAN_BANKS } from "@/lib/nigeria-banks"
@@ -30,6 +32,8 @@ export default function PublicBioDataCreatePage() {
   const [statusMessage, setStatusMessage] = React.useState("")
   const [error, setError] = React.useState("")
   const [submittedUid, setSubmittedUid] = React.useState<string | null>(null)
+  const [resendingEmail, setResendingEmail] = React.useState(false)
+  const [resendStatus, setResendStatus] = React.useState<string | null>(null)
 
   // Personal
   const [firstName, setFirstName] = React.useState("")
@@ -226,6 +230,28 @@ export default function PublicBioDataCreatePage() {
     }
   }
 
+  const handleResendConfirmation = async () => {
+    if (!submittedUid) return
+    try {
+      setResendingEmail(true)
+      setResendStatus(null)
+      const res = await fetch("/api/public/biodata/resend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ staff_uid: submittedUid, email }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to resend confirmation email")
+      }
+      setResendStatus(data.message || `Confirmation email resent to ${email}`)
+    } catch (err: any) {
+      setResendStatus(`Error: ${err.message}`)
+    } finally {
+      setResendingEmail(false)
+    }
+  }
+
   if (submittedUid) {
     return (
       <div className="max-w-3xl mx-auto px-6 py-20 text-center">
@@ -290,6 +316,37 @@ export default function PublicBioDataCreatePage() {
               >
                 Open Form &rarr;
               </Link>
+            </div>
+
+            {/* Resend Confirmation Email */}
+            <div className="pt-3 border-t rule flex flex-col items-center gap-2 text-center">
+              <button
+                type="button"
+                onClick={handleResendConfirmation}
+                disabled={resendingEmail}
+                className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--brass)] hover:underline disabled:opacity-50"
+              >
+                {resendingEmail ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Resending confirmation email...</span>
+                  </>
+                ) : (
+                  <>
+                    <Mail className="h-3.5 w-3.5" />
+                    <span>Resend Confirmation Email</span>
+                  </>
+                )}
+              </button>
+              {resendStatus && (
+                <p
+                  className={`text-[11px] font-mono ${
+                    resendStatus.startsWith("Error") ? "text-red-400" : "text-emerald-400"
+                  }`}
+                >
+                  {resendStatus}
+                </p>
+              )}
             </div>
           </div>
 

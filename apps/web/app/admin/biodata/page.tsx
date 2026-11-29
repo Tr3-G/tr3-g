@@ -20,6 +20,8 @@ import {
   CheckCircle2,
   XCircle,
   AlertCircle,
+  Send,
+  Loader2,
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
 
@@ -65,6 +67,9 @@ export default function AdminBioDataListPage() {
   const [error, setError] = React.useState("")
   const [success, setSuccess] = React.useState("")
   const [updatingId, setUpdatingId] = React.useState<string | null>(null)
+  const [resendingId, setResendingId] = React.useState<string | null>(null)
+  const [resendingGeneral, setResendingGeneral] = React.useState(false)
+  const [confirmGeneralModal, setConfirmGeneralModal] = React.useState(false)
 
   const loadData = async () => {
     try {
@@ -142,6 +147,53 @@ export default function AdminBioDataListPage() {
     }
   }
 
+  const handleResendSingle = async (id: string, name: string, email: string) => {
+    try {
+      setResendingId(id)
+      setError("")
+      setSuccess("")
+      const res = await fetch("/api/admin/biodata/resend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to resend confirmation email")
+      }
+      setSuccess(data.message || `Confirmation & guarantor form link resent to ${name} (${email})`)
+      setTimeout(() => setSuccess(""), 5000)
+    } catch (err: any) {
+      setError(err.message || "Failed to resend confirmation email")
+    } finally {
+      setResendingId(null)
+    }
+  }
+
+  const handleGeneralResend = async () => {
+    setConfirmGeneralModal(false)
+    try {
+      setResendingGeneral(true)
+      setError("")
+      setSuccess("")
+      const res = await fetch("/api/admin/biodata/resend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ general: true }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to complete general email resend")
+      }
+      setSuccess(data.message || `General email dispatch completed successfully.`)
+      setTimeout(() => setSuccess(""), 6000)
+    } catch (err: any) {
+      setError(err.message || "General email resend failed")
+    } finally {
+      setResendingGeneral(false)
+    }
+  }
+
   // Derive unique departments
   const departments = React.useMemo(() => {
     const set = new Set<string>()
@@ -197,6 +249,26 @@ export default function AdminBioDataListPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setConfirmGeneralModal(true)}
+            disabled={resendingGeneral || items.length === 0}
+            className="flex items-center gap-1.5 rounded border border-[var(--brass)]/40 bg-[var(--brass)]/10 px-3 py-2 font-mono text-xs text-[var(--brass)] transition-all hover:bg-[var(--brass)]/20 disabled:opacity-50"
+            title="Resend confirmation and guarantor form link to all personnel"
+          >
+            {resendingGeneral ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Dispatching...</span>
+              </>
+            ) : (
+              <>
+                <Send className="h-3.5 w-3.5" />
+                <span>General Resend Emails</span>
+              </>
+            )}
+          </button>
+
           <Link
             href="/admin/attendance"
             className="flex items-center gap-1.5 rounded border rule bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--ink)] transition-colors hover:border-[var(--brass)]"
@@ -479,6 +551,20 @@ export default function AdminBioDataListPage() {
                       {/* Actions */}
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleResendSingle(rec.id, fullName, rec.email)}
+                            disabled={resendingId === rec.id}
+                            className="rounded p-1.5 text-[var(--brass)] hover:bg-[var(--brass)]/15 transition-colors disabled:opacity-50"
+                            title={`Resend Confirmation & Guarantor Email to ${rec.email || fullName}`}
+                          >
+                            {resendingId === rec.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin text-[var(--brass)]" />
+                            ) : (
+                              <Mail className="h-4 w-4" />
+                            )}
+                          </button>
+
                           <Link
                             href={`/admin/biodata/${rec.id}`}
                             className="rounded p-1.5 text-[var(--muted-custom)] hover:text-[var(--ink)] hover:bg-[var(--bg)]"
@@ -506,6 +592,54 @@ export default function AdminBioDataListPage() {
           </table>
         </div>
       </div>
+
+      {/* General Resend Confirmation Modal */}
+      {confirmGeneralModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-xl border border-[var(--brass)]/40 bg-[var(--surface)] p-6 shadow-2xl space-y-4">
+            <div className="flex items-center gap-3 border-b rule pb-3">
+              <div className="p-2 rounded-full bg-[var(--brass)]/15 text-[var(--brass)]">
+                <Send className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="font-heading text-lg font-bold text-[var(--ink)]">
+                  General Email Dispatch
+                </h3>
+                <p className="font-mono text-xs text-[var(--muted-custom)]">
+                  Bulk guarantor endorsement invitations
+                </p>
+              </div>
+            </div>
+
+            <p className="text-sm text-[var(--muted-custom)] leading-relaxed">
+              Are you sure you want to resend the BioData confirmation and personal Guarantor Form link to all <strong className="text-[var(--ink)]">{items.length} enrolled personnel</strong> in the database?
+            </p>
+
+            <div className="rounded border rule bg-[var(--surface-2)] p-3 text-xs font-mono text-[var(--muted-custom)] space-y-1">
+              <div>&bull; Recipient batch size: <span className="text-[var(--brass)] font-bold">{items.filter((i) => i.email).length} email addresses</span></div>
+              <div>&bull; Includes personal Staff Reference ID & guarantor invitation link</div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmGeneralModal(false)}
+                className="btn-outline px-4 py-2 text-xs font-mono"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleGeneralResend}
+                className="btn-brass px-4 py-2 text-xs font-mono font-bold flex items-center gap-2"
+              >
+                <Send className="h-3.5 w-3.5" />
+                <span>Confirm & Send All</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
