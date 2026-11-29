@@ -483,7 +483,6 @@ export default function AdminBioDataListPage() {
                 <th className="px-4 py-3">Personnel</th>
                 <th className="px-4 py-3">Staff UID</th>
                 <th className="px-4 py-3">Department & Role</th>
-                <th className="px-4 py-3">Workstation</th>
                 <th className="px-4 py-3">NIN</th>
                 <th className="px-4 py-3 text-center">ID Card</th>
                 <th className="px-4 py-3">Enrolled</th>
@@ -493,7 +492,7 @@ export default function AdminBioDataListPage() {
             <tbody className="divide-y rule text-[var(--ink)]">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-12 text-center text-[var(--muted-custom)]">
+                  <td colSpan={7} className="px-4 py-12 text-center text-[var(--muted-custom)]">
                     <div className="flex items-center justify-center gap-2">
                       <RefreshCw className="h-4 w-4 animate-spin text-[var(--brass)]" />
                       <span>Loading BioData records...</span>
@@ -502,7 +501,7 @@ export default function AdminBioDataListPage() {
                 </tr>
               ) : filteredItems.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-12 text-center text-[var(--muted-custom)]">
+                  <td colSpan={7} className="px-4 py-12 text-center text-[var(--muted-custom)]">
                     {search || departmentFilter !== "all" || idCardFilter !== "all"
                       ? "No records matched your search filters."
                       : "No personnel biodata records enrolled yet."}
@@ -570,11 +569,6 @@ export default function AdminBioDataListPage() {
                         <div className="text-[11px] text-[var(--muted-custom)] truncate max-w-[160px]">
                           {rec.department || "General"}
                         </div>
-                      </td>
-
-                      {/* Workstation */}
-                      <td className="px-4 py-3 whitespace-nowrap text-[var(--muted-custom)]">
-                        {rec.workstation || "Headquarters"}
                       </td>
 
                       {/* NIN */}
