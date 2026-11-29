@@ -37,6 +37,7 @@ export function SiteFooter() {
               <li><Link href="/stack" className="hover:text-[var(--ink)] transition">Technology stack</Link></li>
               <li><Link href="/about" className="hover:text-[var(--ink)] transition">Identity story</Link></li>
               <li><Link href="/sitemap" className="hover:text-[var(--ink)] transition">Directory sitemap</Link></li>
+              <li><a href="/robots.txt" target="_blank" rel="noreferrer" className="hover:text-[var(--ink)] transition">Robots protocol</a></li>
             </ul>
           </div>
 
@@ -87,6 +88,9 @@ export function SiteFooter() {
             <Link href="/sitemap" className="hover:text-[var(--ink)] transition">
               Sitemap
             </Link>
+            <a href="/robots.txt" target="_blank" rel="noreferrer" className="hover:text-[var(--ink)] transition">
+              Robots.txt
+            </a>
             <span className="hover:text-[var(--ink)] transition cursor-pointer">Privacy policy</span>
             <span className="hover:text-[var(--ink)] transition cursor-pointer">Terms of service</span>
             <span className="hover:text-[var(--ink)] transition cursor-pointer">Security core</span>
