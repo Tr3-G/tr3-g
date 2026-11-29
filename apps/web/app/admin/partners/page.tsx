@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { Handshake, Plus, Edit2, Trash2, CheckCircle2, XCircle, Upload, Shield, Image as ImageIcon } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
 
@@ -175,26 +176,13 @@ export default function AdminPartnersPage() {
           </p>
         </div>
         {canCreate && (
-          <button
-            onClick={() => {
-              setEditingItem(null)
-              setForm({
-                title: "",
-                code: `ALL-${String(items.length + 1).padStart(2, "0")}`,
-                category: "Strategic Alliance",
-                featured: "no",
-                description: "",
-                image_id: null,
-                sort_order: items.length,
-                active: true,
-              })
-              setShowAdd(true)
-            }}
+          <Link
+            href="/admin/partners/new"
             className="btn-brass inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold"
           >
             <Plus className="h-4 w-4" />
             <span>Add Alliance</span>
-          </button>
+          </Link>
         )}
       </div>
 

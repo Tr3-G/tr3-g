@@ -38,8 +38,8 @@ await sql.unsafe(`
   CREATE TABLE IF NOT EXISTS content (
     id text PRIMARY KEY, numeric_id text, type text NOT NULL, title text NOT NULL, slug text NOT NULL,
     description text NOT NULL DEFAULT '', body text NOT NULL DEFAULT '', icon text NOT NULL DEFAULT 'briefcase',
-    image_id text REFERENCES images(id) ON DELETE SET NULL, image_mime text,
-    document_id text REFERENCES images(id) ON DELETE SET NULL, document_name text, document_mime text,
+    image_id text, image_mime text,
+    document_id text, document_name text, document_mime text,
     meta jsonb NOT NULL DEFAULT '{}'::jsonb, sort_order integer NOT NULL DEFAULT 0, active boolean NOT NULL DEFAULT true,
     created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL
   );

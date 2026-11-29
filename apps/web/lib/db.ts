@@ -310,9 +310,9 @@ async function ensureSchema() {
           description text NOT NULL DEFAULT '',
           body text NOT NULL DEFAULT '',
           icon text NOT NULL DEFAULT 'briefcase',
-          image_id text REFERENCES images(id) ON DELETE SET NULL,
+          image_id text,
           image_mime text,
-          document_id text REFERENCES images(id) ON DELETE SET NULL,
+          document_id text,
           document_name text,
           document_mime text,
           meta jsonb NOT NULL DEFAULT '{}'::jsonb,
@@ -536,6 +536,8 @@ async function ensureSchema() {
         ALTER TABLE applications ALTER COLUMN id TYPE text USING id::text;
         ALTER TABLE applications ALTER COLUMN career_id TYPE text USING career_id::text;
         ALTER TABLE contacts ALTER COLUMN id TYPE text USING id::text;
+        ALTER TABLE content DROP CONSTRAINT IF EXISTS content_image_id_fkey;
+        ALTER TABLE content DROP CONSTRAINT IF EXISTS content_document_id_fkey;
         CREATE INDEX IF NOT EXISTS content_type_active_sort_idx ON content(type, active, sort_order);
         CREATE INDEX IF NOT EXISTS applications_created_idx ON applications(created_at DESC);
         CREATE INDEX IF NOT EXISTS contacts_created_idx ON contacts(created_at DESC);
