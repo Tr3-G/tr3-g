@@ -8,6 +8,18 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "10mb",
     },
   },
+  async rewrites() {
+    return [
+      {
+        source: "/robot.txt",
+        destination: "/robots.txt",
+      },
+      {
+        source: "/robots",
+        destination: "/robots.txt",
+      },
+    ]
+  },
 }
 
 export default nextConfig
