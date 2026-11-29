@@ -18,6 +18,7 @@ import {
   Building,
   UserCheck,
   Loader2,
+  ShieldAlert,
 } from "lucide-react"
 import { NIGERIA_STATES, getLgasForState } from "@/lib/nigeria-states"
 import { compressImage, uploadPublicFile } from "@/lib/client-compress"
@@ -77,7 +78,7 @@ function GuarantorFormContent() {
   // Lookup staff details whenever staffUid changes or on mount
   const handleLookupStaff = React.useCallback(async (uid: string) => {
     const clean = uid.trim()
-    if (!clean || clean.length < 5) {
+    if (!clean || clean.length < 3) {
       setStaffInfo(null)
       setStaffLookupError("")
       return
@@ -117,8 +118,8 @@ function GuarantorFormContent() {
     e.preventDefault()
     setError("")
 
-    if (!staffUid.trim()) {
-      setError("Please provide the Staff Reference ID (Staff UID).")
+    if (!staffUid.trim() || !staffInfo) {
+      setError("Please provide and verify a valid Staff Reference ID (Staff UID) before submitting.")
       return
     }
 
@@ -333,6 +334,13 @@ function GuarantorFormContent() {
                 onChange={(e) => {
                   setStaffUid(e.target.value)
                   if (staffInfo) setStaffInfo(null)
+                  if (staffLookupError) setStaffLookupError("")
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault()
+                    handleLookupStaff(staffUid)
+                  }
                 }}
                 onBlur={() => handleLookupStaff(staffUid)}
                 placeholder="e.g. TR3G-STF-123456"
@@ -354,11 +362,16 @@ function GuarantorFormContent() {
           {staffInfo && (
             <div className="rounded border border-emerald-500/30 bg-emerald-500/10 p-4 font-mono text-xs text-emerald-300 flex items-start gap-3">
               <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
-              <div>
-                <span className="font-bold text-white uppercase tracking-wider block">
-                  Verified TR3-G Personnel Profile:
-                </span>
-                <p className="mt-1 text-emerald-200">
+              <div className="flex-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold text-white uppercase tracking-wider block">
+                    Verified TR3-G Personnel Profile:
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[11px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-mono">
+                    <ShieldCheck className="h-3.5 w-3.5" /> Identity Confirmed
+                  </span>
+                </div>
+                <p className="mt-1.5 text-emerald-200">
                   <strong>Name:</strong> {staffInfo.staff_name} &bull; <strong>Designation:</strong> {staffInfo.designation} &bull; <strong>Department:</strong> {staffInfo.department}
                 </p>
               </div>
@@ -373,8 +386,39 @@ function GuarantorFormContent() {
           )}
         </section>
 
-        {/* Section 2: Guarantor Personal & Contact Details */}
-        <section className="rounded-lg border rule bg-[var(--surface)] p-6 sm:p-8 space-y-6">
+        {/* Conditional rendering: Only display Guarantor Form Sections when staff verification succeeds */}
+        {!staffInfo ? (
+          <div className="rounded-lg border border-dashed rule bg-[var(--surface)]/50 p-8 sm:p-12 text-center space-y-4">
+            {lookingUpStaff ? (
+              <div className="space-y-3">
+                <div className="mx-auto w-12 h-12 rounded-full bg-[var(--brass)]/10 text-[var(--brass)] flex items-center justify-center">
+                  <Loader2 className="h-6 w-6 animate-spin" />
+                </div>
+                <h3 className="font-display text-lg font-bold text-[var(--ink)]">
+                  Verifying Staff Credentials...
+                </h3>
+                <p className="font-mono text-xs text-[var(--muted-custom)] max-w-md mx-auto">
+                  Searching institutional database for Staff Reference ID <span className="text-[var(--brass)] font-semibold">{staffUid || "..."}</span>
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="mx-auto w-12 h-12 rounded-full bg-[var(--surface-2)] text-[var(--muted-custom)] flex items-center justify-center">
+                  <ShieldAlert className="h-6 w-6" />
+                </div>
+                <h3 className="font-display text-lg font-bold text-[var(--ink)]">
+                  Staff Verification Required
+                </h3>
+                <p className="text-xs text-[var(--muted-custom)] max-w-md mx-auto leading-relaxed">
+                  The guarantor endorsement form will unlock once the staff member&apos;s credentials are confirmed. Please enter the valid Staff Reference ID above and click <strong className="text-[var(--ink)]">&ldquo;Verify Staff&rdquo;</strong> to proceed.
+                </p>
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
+            {/* Section 2: Guarantor Personal & Contact Details */}
+            <section className="rounded-lg border rule bg-[var(--surface)] p-6 sm:p-8 space-y-6">
           <div className="flex items-center gap-3 border-b rule pb-4">
             <Users className="h-5 w-5 brass-text shrink-0" />
             <div>
@@ -767,6 +811,8 @@ function GuarantorFormContent() {
             )}
           </button>
         </div>
+          </>
+        )}
       </form>
     </div>
   )
