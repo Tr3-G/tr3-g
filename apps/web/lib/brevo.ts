@@ -172,14 +172,16 @@ export interface SendEmailPayload {
   subject: string
   message: string
   category?: string
+  senderEmail?: string
+  senderName?: string
 }
 
 export async function sendCustomEmail(
   payload: SendEmailPayload
 ): Promise<{ success: boolean; messageId?: string; error?: string }> {
   const apiKey = process.env.BREVO_API_KEY
-  const senderEmail = process.env.BREVO_SENDER_EMAIL || "info@tr3-g.com.ng"
-  const senderName = process.env.BREVO_SENDER_NAME || "TR3-G Innovations Limited"
+  const senderEmail = (payload.senderEmail && payload.senderEmail.trim()) || process.env.BREVO_SENDER_EMAIL || "info@tr3-g.com.ng"
+  const senderName = (payload.senderName && payload.senderName.trim()) || process.env.BREVO_SENDER_NAME || "TR3-G Innovations Limited"
 
   if (!apiKey) {
     return { success: false, error: "BREVO_API_KEY is not configured in environment variables" }
@@ -239,8 +241,8 @@ export async function sendCustomEmail(
               </div>
 
               <div style="border-top: 1px solid rgba(63, 122, 34, 0.2); padding-top: 24px; margin-top: 32px;">
-                <p style="margin: 0; font-size: 13px; color: #FFFFFF; font-weight: 600;">The TR3-G Operations & Leadership Team</p>
-                <p style="margin: 4px 0 0; font-size: 12px; font-family: monospace; color: #7CA1BF;">Abuja Operations Hub • TR3-G Innovations Limited</p>
+                <p style="margin: 0; font-size: 13px; color: #FFFFFF; font-weight: 600;">${senderName}</p>
+                <p style="margin: 4px 0 0; font-size: 12px; font-family: monospace; color: #7CA1BF;">${senderEmail} • TR3-G Innovations Limited</p>
               </div>
             </td>
           </tr>
