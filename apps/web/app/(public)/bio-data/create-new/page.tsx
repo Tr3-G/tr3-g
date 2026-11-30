@@ -790,10 +790,10 @@ export default function PublicBioDataCreatePage() {
               </label>
               <label className="btn-outline flex cursor-pointer items-center gap-2 rounded px-3 py-2 text-xs font-mono">
                 <Upload className="h-4 w-4" />
-                <span>{idFrontFile ? idFrontFile.name : "Upload Front Image"}</span>
+                <span>{idFrontFile ? idFrontFile.name : "Upload Front Image or PDF"}</span>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/*,application/pdf"
                   onChange={(e) => setIdFrontFile(e.target.files?.[0] || null)}
                   className="hidden"
                 />
@@ -806,10 +806,10 @@ export default function PublicBioDataCreatePage() {
               </label>
               <label className="btn-outline flex cursor-pointer items-center gap-2 rounded px-3 py-2 text-xs font-mono">
                 <Upload className="h-4 w-4" />
-                <span>{idBackFile ? idBackFile.name : "Upload Back Image"}</span>
+                <span>{idBackFile ? idBackFile.name : "Upload Back Image or PDF"}</span>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/*,application/pdf"
                   onChange={(e) => setIdBackFile(e.target.files?.[0] || null)}
                   className="hidden"
                 />
