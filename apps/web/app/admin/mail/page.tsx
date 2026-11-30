@@ -14,6 +14,10 @@ import {
   Eye,
   FileText,
   RotateCcw,
+  Edit2,
+  Check,
+  AtSign,
+  Save,
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
 
@@ -86,6 +90,13 @@ export default function AdminMailPage() {
   const { user } = useAdminAuth()
   const [recipientType, setRecipientType] = React.useState<RecipientType>("staff")
 
+  // Sender Profile state
+  const [senderName, setSenderName] = React.useState("TR3-G Innovations Limited")
+  const [senderEmail, setSenderEmail] = React.useState("careers@tr3-g.com.ng")
+  const [isEditingSender, setIsEditingSender] = React.useState(false)
+  const [savingSender, setSavingSender] = React.useState(false)
+  const [senderSavedSuccess, setSenderSavedSuccess] = React.useState(false)
+
   // Options state
   const [staffList, setStaffList] = React.useState<StaffOption[]>([])
   const [applicantList, setApplicantList] = React.useState<ApplicantOption[]>([])
@@ -107,27 +118,34 @@ export default function AdminMailPage() {
   const [success, setSuccess] = React.useState<{ messageId?: string; to: string } | null>(null)
   const [activeTab, setActiveTab] = React.useState<"compose" | "preview">("compose")
 
-  // Fetch recipients data on mount
+  // Fetch recipients data and sender configuration on mount
   React.useEffect(() => {
-    async function fetchRecipients() {
+    async function initData() {
       setLoadingData(true)
       try {
-        const [staffRes, appsRes, contactsRes] = await Promise.all([
+        const [staffRes, appsRes, contactsRes, senderRes] = await Promise.all([
           fetch("/api/admin/staff"),
           fetch("/api/admin/applications"),
           fetch("/api/admin/contacts"),
+          fetch("/api/admin/mail").catch(() => null),
         ])
 
         if (staffRes.ok) setStaffList(await staffRes.json())
         if (appsRes.ok) setApplicantList(await appsRes.json())
         if (contactsRes.ok) setContactList(await contactsRes.json())
+
+        if (senderRes && senderRes.ok) {
+          const cfg = await senderRes.json()
+          if (cfg.senderName) setSenderName(cfg.senderName)
+          if (cfg.senderEmail) setSenderEmail(cfg.senderEmail)
+        }
       } catch (err) {
-        console.error("Failed to load recipients:", err)
+        console.error("Failed to load initial mail data:", err)
       } finally {
         setLoadingData(false)
       }
     }
-    fetchRecipients()
+    initData()
   }, [])
 
   // When recipientType changes, update the selection
@@ -171,6 +189,43 @@ export default function AdminMailPage() {
     setMessage(tpl.body)
   }
 
+  const handleSaveSender = async () => {
+    if (!senderEmail.trim() || !senderEmail.includes("@")) {
+      setError("Please provide a valid sender email address.")
+      return
+    }
+    if (!senderName.trim()) {
+      setError("Please provide a sender display name.")
+      return
+    }
+
+    try {
+      setSavingSender(true)
+      setError("")
+      const res = await fetch("/api/admin/mail", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          senderName: senderName.trim(),
+          senderEmail: senderEmail.trim(),
+        }),
+      })
+
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to save sender configuration")
+      }
+
+      setIsEditingSender(false)
+      setSenderSavedSuccess(true)
+      setTimeout(() => setSenderSavedSuccess(false), 3500)
+    } catch (err: any) {
+      setError(err.message || "Failed to update sender information")
+    } finally {
+      setSavingSender(false)
+    }
+  }
+
   const handleSendMail = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
@@ -203,6 +258,8 @@ export default function AdminMailPage() {
           subject: subject.trim(),
           message: message.trim(),
           category: recipientType,
+          senderName: senderName.trim(),
+          senderEmail: senderEmail.trim(),
         }),
       })
 
@@ -243,7 +300,7 @@ export default function AdminMailPage() {
             Mail Dispatcher
           </h1>
           <p className="mt-1 text-sm text-[var(--muted-custom)]">
-            Send official emails directly through Brevo to staff members, recruitment candidates, inquiries, or external addresses.
+            Send official emails directly to staff members, recruitment candidates, inquiries, or external addresses.
           </p>
         </div>
 
@@ -288,7 +345,7 @@ export default function AdminMailPage() {
         <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-400 flex items-start gap-3">
           <CheckCircle2 className="h-5 w-5 shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <p className="font-semibold">Email successfully dispatched via Brevo!</p>
+            <p className="font-semibold">Email successfully dispatched!</p>
             <p className="font-mono text-xs text-emerald-300">
               Delivered to: <strong>{success.to}</strong>
               {success.messageId && ` (Message ID: ${success.messageId})`}
@@ -303,6 +360,104 @@ export default function AdminMailPage() {
         <div className="lg:col-span-2 space-y-6">
           {activeTab === "compose" ? (
             <form onSubmit={handleSendMail} className="rounded-lg border rule bg-[var(--surface)] p-6 space-y-5">
+              {/* Sender Identity (From) */}
+              <div className="rounded-lg border rule bg-[var(--surface-2)] p-4 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b rule pb-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs uppercase tracking-wider text-[var(--brass)] font-semibold flex items-center gap-1.5">
+                      <AtSign className="h-3.5 w-3.5" />
+                      <span>Sender Identity (From)</span>
+                    </span>
+                    {isEditingSender ? (
+                      <span className="rounded bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 font-mono text-[10px] text-amber-400 font-semibold uppercase">
+                        Editing Enabled
+                      </span>
+                    ) : (
+                      <span className="rounded bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 font-mono text-[10px] text-emerald-400 font-semibold uppercase">
+                        Active Sender
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {isEditingSender ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={handleSaveSender}
+                          disabled={savingSender}
+                          className="inline-flex items-center gap-1.5 rounded bg-[var(--brass)] px-3 py-1 font-mono text-xs font-semibold text-black hover:opacity-90 transition-opacity disabled:opacity-50"
+                          title="Save as system default sender"
+                        >
+                          <Save className="h-3.5 w-3.5" />
+                          <span>{savingSender ? "Saving..." : "Save Default"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsEditingSender(false)}
+                          className="inline-flex items-center gap-1 rounded border rule bg-[var(--surface)] px-2.5 py-1 font-mono text-xs text-[var(--muted-custom)] hover:text-[var(--ink)]"
+                        >
+                          Done
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingSender(true)}
+                        className="inline-flex items-center gap-1.5 rounded border rule bg-[var(--surface)] px-3 py-1 font-mono text-xs text-[var(--ink)] hover:border-[var(--brass)] hover:text-[var(--brass)] transition-colors"
+                      >
+                        <Edit2 className="h-3.5 w-3.5 text-[var(--brass)]" />
+                        <span>Edit Sender</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {senderSavedSuccess && (
+                  <p className="font-mono text-xs text-emerald-400 flex items-center gap-1.5">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                    <span>Sender details updated and saved as system default.</span>
+                  </p>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-mono text-[11px] uppercase tracking-wider text-[var(--muted-custom)] mb-1 font-semibold">
+                      Sender Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={senderName}
+                      onChange={(e) => setSenderName(e.target.value)}
+                      disabled={!isEditingSender}
+                      placeholder="e.g. TR3-G Innovations Limited"
+                      className={`w-full rounded border px-3 py-2 font-mono text-xs outline-none transition-all ${
+                        isEditingSender
+                          ? "border-[var(--brass)] bg-[var(--bg)] text-[var(--ink)] ring-1 ring-[var(--brass)]/30"
+                          : "border-transparent bg-[var(--surface)] text-[var(--ink)] cursor-not-allowed opacity-90 font-medium"
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-mono text-[11px] uppercase tracking-wider text-[var(--muted-custom)] mb-1 font-semibold">
+                      Sender Email Address *
+                    </label>
+                    <input
+                      type="email"
+                      value={senderEmail}
+                      onChange={(e) => setSenderEmail(e.target.value)}
+                      disabled={!isEditingSender}
+                      placeholder="e.g. careers@tr3-g.com.ng"
+                      className={`w-full rounded border px-3 py-2 font-mono text-xs outline-none transition-all ${
+                        isEditingSender
+                          ? "border-[var(--brass)] bg-[var(--bg)] text-[var(--ink)] ring-1 ring-[var(--brass)]/30"
+                          : "border-transparent bg-[var(--surface)] text-[var(--ink)] cursor-not-allowed opacity-90 font-medium"
+                      }`}
+                    />
+                  </div>
+                </div>
+              </div>
               {/* Recipient Type Select */}
               <div>
                 <label className="block font-mono text-xs uppercase tracking-wider text-[var(--muted-custom)] mb-1.5">
@@ -475,7 +630,7 @@ export default function AdminMailPage() {
               {/* Send Button */}
               <div className="pt-2 flex items-center justify-between">
                 <span className="font-mono text-[11px] text-[var(--muted-custom)]">
-                  Dispatched from: <strong className="text-[var(--brass)]">Brevo SMTP Engine</strong>
+                  Dispatched via: <strong className="text-[var(--brass)]">Enterprise SMTP Transmission</strong>
                 </span>
                 <button
                   type="submit"
@@ -483,7 +638,7 @@ export default function AdminMailPage() {
                   className="btn-brass inline-flex items-center gap-2 rounded px-6 py-2.5 text-xs font-semibold shadow disabled:opacity-50"
                 >
                   <Send className="h-4 w-4" />
-                  <span>{sending ? "Transmitting Email..." : "Send Email via Brevo"}</span>
+                  <span>{sending ? "Transmitting Email..." : "Send Email"}</span>
                 </button>
               </div>
             </form>
@@ -508,9 +663,10 @@ export default function AdminMailPage() {
 
                 {/* Body */}
                 <div className="p-6 space-y-4">
-                  <div className="border-b border-zinc-800 pb-3 font-mono text-xs text-[#7CA1BF]">
+                  <div className="border-b border-zinc-800 pb-3 font-mono text-xs text-[#7CA1BF] space-y-1">
+                    <p>From: <span className="text-white font-semibold">{senderName} &lt;{senderEmail}&gt;</span></p>
                     <p>To: <span className="text-white">{toName || "Recipient"} &lt;{toEmail || "recipient@example.com"}&gt;</span></p>
-                    <p className="mt-1">Subject: <span className="text-white font-semibold">{subject || "No Subject"}</span></p>
+                    <p>Subject: <span className="text-white font-semibold">{subject || "No Subject"}</span></p>
                   </div>
 
                   {toName && (
@@ -528,8 +684,8 @@ export default function AdminMailPage() {
                   </div>
 
                   <div className="border-t border-[rgba(63,122,34,0.2)] pt-5 mt-6">
-                    <p className="text-xs font-semibold text-white">The TR3-G Operations & Leadership Team</p>
-                    <p className="font-mono text-[11px] text-[#7CA1BF]">Abuja Operations Hub • TR3-G Innovations Limited</p>
+                    <p className="text-xs font-semibold text-white">{senderName}</p>
+                    <p className="font-mono text-[11px] text-[#7CA1BF]">{senderEmail} • TR3-G Innovations Limited</p>
                   </div>
                 </div>
 
@@ -573,22 +729,22 @@ export default function AdminMailPage() {
             </div>
           </div>
 
-          {/* Quick Info Box */}
+          {/* Outgoing Mail Server Info Box */}
           <div className="rounded-lg border rule bg-[var(--surface-2)] p-5 space-y-3 font-mono text-xs">
             <h4 className="font-bold uppercase text-[var(--ink)] flex items-center gap-2">
-              <Mail className="h-4 w-4 brass-text" /> Brevo Integration
+              <Mail className="h-4 w-4 brass-text" /> Outgoing Mail Configuration
             </h4>
             <p className="text-[var(--muted-custom)] text-[11px] leading-relaxed">
-              Emails are sent via the transactional Brevo SMTP REST endpoint using the sender configured in your environment variables.
+              Official emails are transmitted securely through the enterprise transactional mail system using the sender identity configured on this workstation.
             </p>
-            <div className="rounded border rule bg-[var(--bg)] p-2.5 space-y-1 text-[10px]">
-              <div className="flex justify-between">
-                <span className="text-[var(--muted-custom)]">BREVO_SENDER_NAME:</span>
-                <span className="text-[var(--brass)]">TR3-G Innovations</span>
+            <div className="rounded border rule bg-[var(--bg)] p-3 space-y-2 text-[11px]">
+              <div>
+                <span className="text-[var(--muted-custom)] block text-[10px] uppercase">Active Sender Name:</span>
+                <span className="text-[var(--brass)] font-semibold">{senderName}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-[var(--muted-custom)]">BREVO_SENDER_EMAIL:</span>
-                <span className="teal-text">careers@tr3-g.com.ng</span>
+              <div className="border-t rule pt-1.5">
+                <span className="text-[var(--muted-custom)] block text-[10px] uppercase">Active Sender Address:</span>
+                <span className="teal-text font-semibold">{senderEmail}</span>
               </div>
             </div>
           </div>
