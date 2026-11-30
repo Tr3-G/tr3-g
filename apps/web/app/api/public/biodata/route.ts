@@ -16,9 +16,10 @@ async function uploadFileHelper(file: File | null, prefix: string): Promise<stri
 
     // Attempt Cloudinary upload
     try {
+      const isPdf = mime.includes("pdf") || (file.name || "").toLowerCase().endsWith(".pdf")
       const cld = await uploadToCloudinary(buffer, {
         folder: "tr3g/biodata",
-        resourceType: "image",
+        resourceType: isPdf ? "auto" : "image",
         filename,
         mime,
       })

@@ -1026,11 +1026,19 @@ function BioDataEditContent() {
                   {lockedFields.id_card_front ? (
                     <div className="space-y-1">
                       <div className="h-24 w-full rounded border rule overflow-hidden bg-black/10 flex items-center justify-center">
-                        <img
-                          src={record.id_card_front_url || record.id_card_front}
-                          alt="ID Front"
-                          className="max-h-full max-w-full object-contain"
-                        />
+                        {(record.id_card_front_url || record.id_card_front || "").toLowerCase().endsWith(".pdf") ||
+                        (record.id_card_front_url || record.id_card_front || "").includes(".pdf") ? (
+                          <div className="p-2 text-center">
+                            <FileText className="h-6 w-6 text-[var(--brass)] mx-auto" />
+                            <span className="text-[10px] text-[var(--ink)] block">PDF Document</span>
+                          </div>
+                        ) : (
+                          <img
+                            src={record.id_card_front_url || record.id_card_front}
+                            alt="ID Front"
+                            className="max-h-full max-w-full object-contain"
+                          />
+                        )}
                       </div>
                       <span className="inline-flex items-center gap-1 text-[10px] text-amber-400 pt-1">
                         <Lock className="h-2.5 w-2.5" /> Verified on File
@@ -1062,11 +1070,19 @@ function BioDataEditContent() {
                   {lockedFields.id_card_back ? (
                     <div className="space-y-1">
                       <div className="h-24 w-full rounded border rule overflow-hidden bg-black/10 flex items-center justify-center">
-                        <img
-                          src={record.id_card_back_url || record.id_card_back}
-                          alt="ID Back"
-                          className="max-h-full max-w-full object-contain"
-                        />
+                        {(record.id_card_back_url || record.id_card_back || "").toLowerCase().endsWith(".pdf") ||
+                        (record.id_card_back_url || record.id_card_back || "").includes(".pdf") ? (
+                          <div className="p-2 text-center">
+                            <FileText className="h-6 w-6 text-[var(--brass)] mx-auto" />
+                            <span className="text-[10px] text-[var(--ink)] block">PDF Document</span>
+                          </div>
+                        ) : (
+                          <img
+                            src={record.id_card_back_url || record.id_card_back}
+                            alt="ID Back"
+                            className="max-h-full max-w-full object-contain"
+                          />
+                        )}
                       </div>
                       <span className="inline-flex items-center gap-1 text-[10px] text-amber-400 pt-1">
                         <Lock className="h-2.5 w-2.5" /> Verified on File

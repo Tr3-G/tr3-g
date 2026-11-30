@@ -6,16 +6,21 @@ export interface Guarantor {
   full_name?: string
   first_name?: string
   last_name?: string
+  other_names?: string
   email: string
   phone: string
+  alternate_phone?: string
   passport?: string
   passport_url?: string
   signature_url?: string
+  id_card_url?: string
   address: string
   state?: string
   lga?: string
   relationship?: string
   occupation?: string
+  organization?: string
+  consent_attestation?: boolean
 }
 
 export interface BioDataRecord {
@@ -615,12 +620,20 @@ export function DossierDocument({ record }: { record: BioDataRecord }) {
                 </span>
                 {record.id_card_front_url || record.id_card_front ? (
                   <div className="h-16 w-full rounded border border-slate-200 overflow-hidden bg-slate-50 flex items-center justify-center">
-                    <img
-                      src={record.id_card_front_url || record.id_card_front}
-                      alt="ID Front"
-                      className="max-h-full max-w-full object-contain"
-                      crossOrigin="anonymous"
-                    />
+                    {(record.id_card_front_url || record.id_card_front || "").toLowerCase().endsWith(".pdf") ||
+                    (record.id_card_front_url || record.id_card_front || "").includes(".pdf") ? (
+                      <div className="p-1 text-center">
+                        <span className="text-[8px] font-bold text-[#0b2345] block">PDF DOCUMENT</span>
+                        <span className="text-[7.5px] text-slate-500">Government ID Scan</span>
+                      </div>
+                    ) : (
+                      <img
+                        src={record.id_card_front_url || record.id_card_front}
+                        alt="ID Front"
+                        className="max-h-full max-w-full object-contain"
+                        crossOrigin="anonymous"
+                      />
+                    )}
                   </div>
                 ) : (
                   <div className="h-16 w-full rounded border border-dashed border-slate-200 bg-slate-50 flex items-center justify-center text-[8px] text-slate-400">
@@ -636,12 +649,20 @@ export function DossierDocument({ record }: { record: BioDataRecord }) {
                 </span>
                 {record.id_card_back_url || record.id_card_back ? (
                   <div className="h-16 w-full rounded border border-slate-200 overflow-hidden bg-slate-50 flex items-center justify-center">
-                    <img
-                      src={record.id_card_back_url || record.id_card_back}
-                      alt="ID Back"
-                      className="max-h-full max-w-full object-contain"
-                      crossOrigin="anonymous"
-                    />
+                    {(record.id_card_back_url || record.id_card_back || "").toLowerCase().endsWith(".pdf") ||
+                    (record.id_card_back_url || record.id_card_back || "").includes(".pdf") ? (
+                      <div className="p-1 text-center">
+                        <span className="text-[8px] font-bold text-[#0b2345] block">PDF DOCUMENT</span>
+                        <span className="text-[7.5px] text-slate-500">Government ID Scan</span>
+                      </div>
+                    ) : (
+                      <img
+                        src={record.id_card_back_url || record.id_card_back}
+                        alt="ID Back"
+                        className="max-h-full max-w-full object-contain"
+                        crossOrigin="anonymous"
+                      />
+                    )}
                   </div>
                 ) : (
                   <div className="h-16 w-full rounded border border-dashed border-slate-200 bg-slate-50 flex items-center justify-center text-[8px] text-slate-400">

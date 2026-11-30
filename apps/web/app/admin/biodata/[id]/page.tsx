@@ -28,6 +28,7 @@ import {
   Landmark,
   Loader2,
   Pencil,
+  Upload,
   X,
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
@@ -37,16 +38,21 @@ interface Guarantor {
   full_name: string
   first_name?: string
   last_name?: string
+  other_names?: string
   email: string
   phone: string
+  alternate_phone?: string
   passport?: string
   passport_url?: string
   signature_url?: string
+  id_card_url?: string
   address: string
   state?: string
   lga?: string
   relationship?: string
   occupation?: string
+  organization?: string
+  consent_attestation?: boolean
 }
 
 interface BioDataRecord {
@@ -115,6 +121,7 @@ export default function AdminBioDataDetailPage() {
   const [copiedLink, setCopiedLink] = React.useState(false)
   const [updatingIdCard, setUpdatingIdCard] = React.useState(false)
   const [resendingEmail, setResendingEmail] = React.useState(false)
+  const [uploadingDoc, setUploadingDoc] = React.useState<string | null>(null)
 
   // Delete modal state
   const [showDeleteModal, setShowDeleteModal] = React.useState(false)
@@ -146,6 +153,10 @@ export default function AdminBioDataDetailPage() {
     bank_name: "",
     account_number: "",
     account_name: "",
+    id_card_front_url: "",
+    id_card_back_url: "",
+    passport_url: "",
+    signature_url: "",
   })
 
   // ID card toggle confirmation modal state
@@ -238,6 +249,55 @@ export default function AdminBioDataDetailPage() {
     }
   }
 
+  const handleQuickUploadDoc = async (
+    field: "id_card_front_url" | "id_card_back_url" | "passport_url" | "signature_url",
+    file: File | null
+  ) => {
+    if (!file || !record) return
+    try {
+      setUploadingDoc(field)
+      setError("")
+      setSuccess("")
+
+      const formData = new FormData()
+      formData.append("file", file)
+      formData.append("folder", "tr3g/biodata")
+      formData.append("prefix", field.replace("_url", ""))
+
+      const uploadRes = await fetch("/api/public/upload", {
+        method: "POST",
+        body: formData,
+      })
+      const uploadData = await uploadRes.json()
+      if (!uploadRes.ok) {
+        throw new Error(uploadData.error || "Failed to upload document")
+      }
+
+      const url = uploadData.url || uploadData.secure_url
+      if (!url) {
+        throw new Error("No URL returned from upload")
+      }
+
+      const patchRes = await fetch(`/api/admin/biodata/${record.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [field]: url }),
+      })
+      const patchData = await patchRes.json()
+      if (!patchRes.ok) {
+        throw new Error(patchData.error || "Failed to save document to personnel record")
+      }
+
+      setRecord((prev) => (prev ? { ...prev, [field]: url } : null))
+      setSuccess(`${field.replace(/_/g, " ").toUpperCase()} updated successfully.`)
+      setTimeout(() => setSuccess(""), 4000)
+    } catch (err: any) {
+      setError(err.message || "Failed to upload and save document")
+    } finally {
+      setUploadingDoc(null)
+    }
+  }
+
   const startEdit = () => {
     if (!record) return
     setEditForm({
@@ -263,6 +323,10 @@ export default function AdminBioDataDetailPage() {
       bank_name: record.bank_name || "",
       account_number: record.account_number || "",
       account_name: record.account_name || "",
+      id_card_front_url: record.id_card_front_url || record.id_card_front || "",
+      id_card_back_url: record.id_card_back_url || record.id_card_back || "",
+      passport_url: record.passport_url || record.passport || "",
+      signature_url: record.signature_url || "",
     })
     setShowEditModal(true)
   }
@@ -734,16 +798,46 @@ export default function AdminBioDataDetailPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-2">
           {/* ID Front */}
           <div className="space-y-2">
-            <span className="font-mono text-xs text-[var(--muted-custom)] block">
-              Identity Document (Front)
-            </span>
-            {record.id_card_front_url || record.id_card_front ? (
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-xs text-[var(--muted-custom)] block">
+                Identity Document (Front)
+              </span>
+              {canUpdate && (
+                <label className="cursor-pointer inline-flex items-center gap-1 font-mono text-[10px] text-[var(--brass)] hover:underline">
+                  <Upload className="h-2.5 w-2.5" />
+                  <span>{record.id_card_front_url || record.id_card_front ? "Replace" : "Upload"}</span>
+                  <input
+                    type="file"
+                    accept="image/*,application/pdf"
+                    className="hidden"
+                    disabled={uploadingDoc === "id_card_front_url"}
+                    onChange={(e) => handleQuickUploadDoc("id_card_front_url", e.target.files?.[0] || null)}
+                  />
+                </label>
+              )}
+            </div>
+
+            {uploadingDoc === "id_card_front_url" ? (
+              <div className="flex h-40 flex-col items-center justify-center rounded-lg border rule bg-[var(--bg)] gap-2 font-mono text-xs text-[var(--muted-custom)]">
+                <Loader2 className="h-5 w-5 animate-spin text-[var(--brass)]" />
+                <span>Uploading front document...</span>
+              </div>
+            ) : record.id_card_front_url || record.id_card_front ? (
               <div className="overflow-hidden rounded-lg border rule bg-[var(--bg)]">
-                <img
-                  src={record.id_card_front_url || record.id_card_front}
-                  alt="Identity Card Front"
-                  className="w-full max-h-72 object-contain bg-black/5"
-                />
+                {(record.id_card_front_url || record.id_card_front || "").toLowerCase().endsWith(".pdf") ||
+                (record.id_card_front_url || record.id_card_front || "").includes(".pdf") ? (
+                  <div className="p-8 text-center space-y-2 bg-black/5">
+                    <FileText className="h-10 w-10 text-[var(--brass)] mx-auto" />
+                    <p className="font-semibold text-xs text-[var(--ink)]">National ID Document (PDF)</p>
+                    <p className="text-[10px] text-[var(--muted-custom)]">Government-issued credential</p>
+                  </div>
+                ) : (
+                  <img
+                    src={record.id_card_front_url || record.id_card_front}
+                    alt="Identity Card Front"
+                    className="w-full max-h-72 object-contain bg-black/5"
+                  />
+                )}
                 <div className="p-2 text-right">
                   <a
                     href={record.id_card_front_url || record.id_card_front}
@@ -752,29 +846,71 @@ export default function AdminBioDataDetailPage() {
                     className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--brass)] hover:underline"
                   >
                     <ExternalLink className="h-3 w-3" />
-                    <span>View Full Size</span>
+                    <span>View Full Size / Download</span>
                   </a>
                 </div>
               </div>
             ) : (
-              <div className="flex h-40 items-center justify-center rounded-lg border-2 border-dashed rule bg-[var(--bg)] font-mono text-xs text-[var(--muted-custom)]">
-                No front document uploaded
+              <div className="flex flex-col items-center justify-center p-6 gap-2 rounded-lg border-2 border-dashed rule bg-[var(--bg)] font-mono text-xs text-[var(--muted-custom)]">
+                <span>No front document uploaded</span>
+                {canUpdate && (
+                  <label className="cursor-pointer inline-flex items-center gap-1 rounded bg-[var(--brass)]/15 border border-[var(--brass)]/40 px-2.5 py-1 text-[11px] text-[var(--brass)] hover:bg-[var(--brass)]/25 transition-colors">
+                    <Upload className="h-3 w-3" />
+                    <span>Upload Front ID</span>
+                    <input
+                      type="file"
+                      accept="image/*,application/pdf"
+                      className="hidden"
+                      onChange={(e) => handleQuickUploadDoc("id_card_front_url", e.target.files?.[0] || null)}
+                    />
+                  </label>
+                )}
               </div>
             )}
           </div>
 
           {/* ID Back */}
           <div className="space-y-2">
-            <span className="font-mono text-xs text-[var(--muted-custom)] block">
-              Identity Document (Back)
-            </span>
-            {record.id_card_back_url || record.id_card_back ? (
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-xs text-[var(--muted-custom)] block">
+                Identity Document (Back)
+              </span>
+              {canUpdate && (
+                <label className="cursor-pointer inline-flex items-center gap-1 font-mono text-[10px] text-[var(--brass)] hover:underline">
+                  <Upload className="h-2.5 w-2.5" />
+                  <span>{record.id_card_back_url || record.id_card_back ? "Replace" : "Upload"}</span>
+                  <input
+                    type="file"
+                    accept="image/*,application/pdf"
+                    className="hidden"
+                    disabled={uploadingDoc === "id_card_back_url"}
+                    onChange={(e) => handleQuickUploadDoc("id_card_back_url", e.target.files?.[0] || null)}
+                  />
+                </label>
+              )}
+            </div>
+
+            {uploadingDoc === "id_card_back_url" ? (
+              <div className="flex h-40 flex-col items-center justify-center rounded-lg border rule bg-[var(--bg)] gap-2 font-mono text-xs text-[var(--muted-custom)]">
+                <Loader2 className="h-5 w-5 animate-spin text-[var(--brass)]" />
+                <span>Uploading back document...</span>
+              </div>
+            ) : record.id_card_back_url || record.id_card_back ? (
               <div className="overflow-hidden rounded-lg border rule bg-[var(--bg)]">
-                <img
-                  src={record.id_card_back_url || record.id_card_back}
-                  alt="Identity Card Back"
-                  className="w-full max-h-72 object-contain bg-black/5"
-                />
+                {(record.id_card_back_url || record.id_card_back || "").toLowerCase().endsWith(".pdf") ||
+                (record.id_card_back_url || record.id_card_back || "").includes(".pdf") ? (
+                  <div className="p-8 text-center space-y-2 bg-black/5">
+                    <FileText className="h-10 w-10 text-[var(--brass)] mx-auto" />
+                    <p className="font-semibold text-xs text-[var(--ink)]">National ID Back Document (PDF)</p>
+                    <p className="text-[10px] text-[var(--muted-custom)]">Government-issued credential</p>
+                  </div>
+                ) : (
+                  <img
+                    src={record.id_card_back_url || record.id_card_back}
+                    alt="Identity Card Back"
+                    className="w-full max-h-72 object-contain bg-black/5"
+                  />
+                )}
                 <div className="p-2 text-right">
                   <a
                     href={record.id_card_back_url || record.id_card_back}
@@ -783,23 +919,56 @@ export default function AdminBioDataDetailPage() {
                     className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--brass)] hover:underline"
                   >
                     <ExternalLink className="h-3 w-3" />
-                    <span>View Full Size</span>
+                    <span>View Full Size / Download</span>
                   </a>
                 </div>
               </div>
             ) : (
-              <div className="flex h-40 items-center justify-center rounded-lg border-2 border-dashed rule bg-[var(--bg)] font-mono text-xs text-[var(--muted-custom)]">
-                No back document uploaded
+              <div className="flex flex-col items-center justify-center p-6 gap-2 rounded-lg border-2 border-dashed rule bg-[var(--bg)] font-mono text-xs text-[var(--muted-custom)]">
+                <span>No back document uploaded</span>
+                {canUpdate && (
+                  <label className="cursor-pointer inline-flex items-center gap-1 rounded bg-[var(--brass)]/15 border border-[var(--brass)]/40 px-2.5 py-1 text-[11px] text-[var(--brass)] hover:bg-[var(--brass)]/25 transition-colors">
+                    <Upload className="h-3 w-3" />
+                    <span>Upload Back ID</span>
+                    <input
+                      type="file"
+                      accept="image/*,application/pdf"
+                      className="hidden"
+                      onChange={(e) => handleQuickUploadDoc("id_card_back_url", e.target.files?.[0] || null)}
+                    />
+                  </label>
+                )}
               </div>
             )}
           </div>
 
           {/* Official Signature */}
           <div className="space-y-2 sm:col-span-2 lg:col-span-1">
-            <span className="font-mono text-xs text-[var(--muted-custom)] block">
-              Applicant Official Signature
-            </span>
-            {record.signature_url ? (
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-xs text-[var(--muted-custom)] block">
+                Applicant Official Signature
+              </span>
+              {canUpdate && (
+                <label className="cursor-pointer inline-flex items-center gap-1 font-mono text-[10px] text-[var(--brass)] hover:underline">
+                  <Upload className="h-2.5 w-2.5" />
+                  <span>{record.signature_url ? "Replace" : "Upload"}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={uploadingDoc === "signature_url"}
+                    onChange={(e) => handleQuickUploadDoc("signature_url", e.target.files?.[0] || null)}
+                  />
+                </label>
+              )}
+            </div>
+
+            {uploadingDoc === "signature_url" ? (
+              <div className="flex h-40 flex-col items-center justify-center rounded-lg border rule bg-[var(--bg)] gap-2 font-mono text-xs text-[var(--muted-custom)]">
+                <Loader2 className="h-5 w-5 animate-spin text-[var(--brass)]" />
+                <span>Uploading signature...</span>
+              </div>
+            ) : record.signature_url ? (
               <div className="overflow-hidden rounded-lg border rule bg-[var(--bg)]">
                 <img
                   src={record.signature_url}
@@ -819,8 +988,20 @@ export default function AdminBioDataDetailPage() {
                 </div>
               </div>
             ) : (
-              <div className="flex h-40 items-center justify-center rounded-lg border-2 border-dashed rule bg-[var(--bg)] font-mono text-xs text-[var(--muted-custom)]">
-                No signature uploaded
+              <div className="flex flex-col items-center justify-center p-6 gap-2 rounded-lg border-2 border-dashed rule bg-[var(--bg)] font-mono text-xs text-[var(--muted-custom)]">
+                <span>No signature uploaded</span>
+                {canUpdate && (
+                  <label className="cursor-pointer inline-flex items-center gap-1 rounded bg-[var(--brass)]/15 border border-[var(--brass)]/40 px-2.5 py-1 text-[11px] text-[var(--brass)] hover:bg-[var(--brass)]/25 transition-colors">
+                    <Upload className="h-3 w-3" />
+                    <span>Upload Signature</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => handleQuickUploadDoc("signature_url", e.target.files?.[0] || null)}
+                    />
+                  </label>
+                )}
               </div>
             )}
           </div>
@@ -883,6 +1064,11 @@ export default function AdminBioDataDetailPage() {
                   {record.guarantor_1.relationship || ""}
                 </p>
               )}
+              {record.guarantor_1?.organization && (
+                <p className="text-[var(--muted-custom)] text-[11px]">
+                  Organization: {record.guarantor_1.organization}
+                </p>
+              )}
               {(record.guarantor_1?.state || record.guarantor_1?.lga) && (
                 <p className="text-[var(--muted-custom)] text-[11px]">
                   Location: {record.guarantor_1.lga ? `${record.guarantor_1.lga}, ` : ""}{record.guarantor_1.state || ""}
@@ -893,6 +1079,59 @@ export default function AdminBioDataDetailPage() {
                 {record.guarantor_1?.address || "Not provided"}
               </p>
             </div>
+
+            {/* Guarantor 1 ID Document */}
+            {record.guarantor_1?.id_card_url && (
+              <div className="font-mono text-xs pt-2 border-t rule space-y-1.5">
+                <span className="text-[var(--muted-custom)] block text-[11px] font-semibold">
+                  Guarantor Identity Document:
+                </span>
+                {record.guarantor_1.id_card_url.toLowerCase().endsWith(".pdf") ||
+                record.guarantor_1.id_card_url.includes(".pdf") ? (
+                  <div className="flex items-center justify-between rounded border rule bg-[var(--surface)] p-2.5">
+                    <div className="flex items-center gap-2">
+                      <FileText className="h-4 w-4 text-[var(--brass)]" />
+                      <div>
+                        <span className="text-[11px] font-bold text-[var(--ink)] block">
+                          ID Document (PDF)
+                        </span>
+                        <span className="text-[10px] text-[var(--muted-custom)]">
+                          Attestation credential
+                        </span>
+                      </div>
+                    </div>
+                    <a
+                      href={record.guarantor_1.id_card_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded bg-[var(--brass)]/15 border border-[var(--brass)]/40 px-2 py-1 font-mono text-[11px] text-[var(--brass)] hover:bg-[var(--brass)]/25"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      <span>View PDF</span>
+                    </a>
+                  </div>
+                ) : (
+                  <div className="overflow-hidden rounded-lg border rule bg-[var(--surface)] p-1">
+                    <img
+                      src={record.guarantor_1.id_card_url}
+                      alt="Guarantor 1 ID Document"
+                      className="w-full max-h-48 object-contain bg-black/5 rounded"
+                    />
+                    <div className="pt-1 px-1 text-right">
+                      <a
+                        href={record.guarantor_1.id_card_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--brass)] hover:underline"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        <span>View Full Size ID</span>
+                      </a>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {record.guarantor_1?.signature_url && (
               <div className="font-mono text-xs pt-1 border-t rule">
@@ -956,6 +1195,11 @@ export default function AdminBioDataDetailPage() {
                   {record.guarantor_2.relationship || ""}
                 </p>
               )}
+              {record.guarantor_2?.organization && (
+                <p className="text-[var(--muted-custom)] text-[11px]">
+                  Organization: {record.guarantor_2.organization}
+                </p>
+              )}
               {(record.guarantor_2?.state || record.guarantor_2?.lga) && (
                 <p className="text-[var(--muted-custom)] text-[11px]">
                   Location: {record.guarantor_2.lga ? `${record.guarantor_2.lga}, ` : ""}{record.guarantor_2.state || ""}
@@ -966,6 +1210,59 @@ export default function AdminBioDataDetailPage() {
                 {record.guarantor_2?.address || "Not provided"}
               </p>
             </div>
+
+            {/* Guarantor 2 ID Document */}
+            {record.guarantor_2?.id_card_url && (
+              <div className="font-mono text-xs pt-2 border-t rule space-y-1.5">
+                <span className="text-[var(--muted-custom)] block text-[11px] font-semibold">
+                  Guarantor Identity Document:
+                </span>
+                {record.guarantor_2.id_card_url.toLowerCase().endsWith(".pdf") ||
+                record.guarantor_2.id_card_url.includes(".pdf") ? (
+                  <div className="flex items-center justify-between rounded border rule bg-[var(--surface)] p-2.5">
+                    <div className="flex items-center gap-2">
+                      <FileText className="h-4 w-4 text-[var(--brass)]" />
+                      <div>
+                        <span className="text-[11px] font-bold text-[var(--ink)] block">
+                          ID Document (PDF)
+                        </span>
+                        <span className="text-[10px] text-[var(--muted-custom)]">
+                          Attestation credential
+                        </span>
+                      </div>
+                    </div>
+                    <a
+                      href={record.guarantor_2.id_card_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded bg-[var(--brass)]/15 border border-[var(--brass)]/40 px-2 py-1 font-mono text-[11px] text-[var(--brass)] hover:bg-[var(--brass)]/25"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      <span>View PDF</span>
+                    </a>
+                  </div>
+                ) : (
+                  <div className="overflow-hidden rounded-lg border rule bg-[var(--surface)] p-1">
+                    <img
+                      src={record.guarantor_2.id_card_url}
+                      alt="Guarantor 2 ID Document"
+                      className="w-full max-h-48 object-contain bg-black/5 rounded"
+                    />
+                    <div className="pt-1 px-1 text-right">
+                      <a
+                        href={record.guarantor_2.id_card_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--brass)] hover:underline"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        <span>View Full Size ID</span>
+                      </a>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {record.guarantor_2?.signature_url && (
               <div className="font-mono text-xs pt-1 border-t rule">
@@ -1422,6 +1719,55 @@ export default function AdminBioDataDetailPage() {
                       type="text"
                       value={editForm.account_name}
                       onChange={(e) => setEditForm({ ...editForm, account_name: e.target.value })}
+                      className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Document Attachments */}
+              <div className="border-t rule pt-3 space-y-3">
+                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--brass)]">
+                  Identity Documents & Media Credentials
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[var(--muted-custom)] mb-1">Passport Photo URL</label>
+                    <input
+                      type="text"
+                      value={editForm.passport_url}
+                      onChange={(e) => setEditForm({ ...editForm, passport_url: e.target.value })}
+                      placeholder="https://..."
+                      className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[var(--muted-custom)] mb-1">Official Signature URL</label>
+                    <input
+                      type="text"
+                      value={editForm.signature_url}
+                      onChange={(e) => setEditForm({ ...editForm, signature_url: e.target.value })}
+                      placeholder="https://..."
+                      className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[var(--muted-custom)] mb-1">ID Document Front URL</label>
+                    <input
+                      type="text"
+                      value={editForm.id_card_front_url}
+                      onChange={(e) => setEditForm({ ...editForm, id_card_front_url: e.target.value })}
+                      placeholder="https://..."
+                      className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[var(--muted-custom)] mb-1">ID Document Back URL</label>
+                    <input
+                      type="text"
+                      value={editForm.id_card_back_url}
+                      onChange={(e) => setEditForm({ ...editForm, id_card_back_url: e.target.value })}
+                      placeholder="https://..."
                       className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
                     />
                   </div>
