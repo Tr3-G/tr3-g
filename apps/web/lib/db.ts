@@ -1018,11 +1018,15 @@ function fromBioData(row: any): BioData {
       ...row.guarantor_1,
       passport: row.guarantor_1.passport_url || row.guarantor_1.passport || "",
       passport_url: row.guarantor_1.passport_url || row.guarantor_1.passport || "",
+      signature_url: row.guarantor_1.signature_url || "",
+      id_card_url: row.guarantor_1.id_card_url || "",
     } : ({} as any),
     guarantor_2: row.guarantor_2 ? {
       ...row.guarantor_2,
       passport: row.guarantor_2.passport_url || row.guarantor_2.passport || "",
       passport_url: row.guarantor_2.passport_url || row.guarantor_2.passport || "",
+      signature_url: row.guarantor_2.signature_url || "",
+      id_card_url: row.guarantor_2.id_card_url || "",
     } : ({} as any),
     identification_nin: row.identification_nin,
     id_card_front_url: row.id_card_front_url,
@@ -1052,6 +1056,63 @@ function fromBioData(row: any): BioData {
   }
 }
 
+async function hydrateGuarantors(bio: BioData): Promise<BioData> {
+  try {
+    const list = await getGuarantorsByStaffUid(bio.staff_uid)
+    const g1 = list[0]
+    if (g1) {
+      bio.guarantor_1 = {
+        ...bio.guarantor_1,
+        full_name: bio.guarantor_1?.full_name || `${g1.first_name} ${g1.last_name}`.trim(),
+        first_name: bio.guarantor_1?.first_name || g1.first_name,
+        last_name: bio.guarantor_1?.last_name || g1.last_name,
+        other_names: bio.guarantor_1?.other_names || g1.other_names,
+        email: bio.guarantor_1?.email || g1.email,
+        phone: bio.guarantor_1?.phone || g1.phone,
+        alternate_phone: bio.guarantor_1?.alternate_phone || g1.alternate_phone,
+        relationship: bio.guarantor_1?.relationship || g1.relationship,
+        occupation: bio.guarantor_1?.occupation || g1.occupation,
+        organization: bio.guarantor_1?.organization || g1.organization,
+        state: bio.guarantor_1?.state || g1.state,
+        lga: bio.guarantor_1?.lga || g1.lga,
+        address: bio.guarantor_1?.address || g1.address,
+        passport: bio.guarantor_1?.passport_url || bio.guarantor_1?.passport || g1.passport_url || "",
+        passport_url: bio.guarantor_1?.passport_url || bio.guarantor_1?.passport || g1.passport_url || "",
+        signature_url: bio.guarantor_1?.signature_url || g1.signature_url || "",
+        id_card_url: bio.guarantor_1?.id_card_url || g1.id_card_url || "",
+        consent_attestation: bio.guarantor_1?.consent_attestation ?? g1.consent_attestation,
+      }
+    }
+    const g2 = list[1]
+    if (g2) {
+      bio.guarantor_2 = {
+        ...bio.guarantor_2,
+        full_name: bio.guarantor_2?.full_name || `${g2.first_name} ${g2.last_name}`.trim(),
+        first_name: bio.guarantor_2?.first_name || g2.first_name,
+        last_name: bio.guarantor_2?.last_name || g2.last_name,
+        other_names: bio.guarantor_2?.other_names || g2.other_names,
+        email: bio.guarantor_2?.email || g2.email,
+        phone: bio.guarantor_2?.phone || g2.phone,
+        alternate_phone: bio.guarantor_2?.alternate_phone || g2.alternate_phone,
+        relationship: bio.guarantor_2?.relationship || g2.relationship,
+        occupation: bio.guarantor_2?.occupation || g2.occupation,
+        organization: bio.guarantor_2?.organization || g2.organization,
+        state: bio.guarantor_2?.state || g2.state,
+        lga: bio.guarantor_2?.lga || g2.lga,
+        address: bio.guarantor_2?.address || g2.address,
+        passport: bio.guarantor_2?.passport_url || bio.guarantor_2?.passport || g2.passport_url || "",
+        passport_url: bio.guarantor_2?.passport_url || bio.guarantor_2?.passport || g2.passport_url || "",
+        signature_url: bio.guarantor_2?.signature_url || g2.signature_url || "",
+        id_card_url: bio.guarantor_2?.id_card_url || g2.id_card_url || "",
+        consent_attestation: bio.guarantor_2?.consent_attestation ?? g2.consent_attestation,
+      }
+    }
+  } catch (err) {
+    console.warn("Failed to hydrate guarantors:", err)
+  }
+  return bio
+}
+
 export async function getBioDataList(): Promise<BioData[]> {
   await ready()
   const rows = await sql`SELECT * FROM biodata ORDER BY created_at DESC`
@@ -1061,13 +1122,17 @@ export async function getBioDataList(): Promise<BioData[]> {
 export async function getBioDataById(id: string): Promise<BioData | null> {
   await ready()
   const rows = await sql`SELECT * FROM biodata WHERE id = ${id} LIMIT 1`
-  return rows.length ? fromBioData(rows[0]) : null
+  if (!rows.length) return null
+  const bio = fromBioData(rows[0])
+  return hydrateGuarantors(bio)
 }
 
 export async function getBioDataByUid(staffUid: string): Promise<BioData | null> {
   await ready()
   const rows = await sql`SELECT * FROM biodata WHERE lower(staff_uid) = ${staffUid.toLowerCase().trim()} LIMIT 1`
-  return rows.length ? fromBioData(rows[0]) : null
+  if (!rows.length) return null
+  const bio = fromBioData(rows[0])
+  return hydrateGuarantors(bio)
 }
 
 export async function createBioData(data: Partial<BioData>): Promise<BioData> {
@@ -1291,23 +1356,33 @@ export async function createGuarantorRecord(data: {
         full_name: `${data.first_name.trim()} ${data.last_name.trim()}`,
         first_name: data.first_name.trim(),
         last_name: data.last_name.trim(),
+        other_names: (data.other_names || "").trim(),
         email: data.email.trim(),
         phone: data.phone.trim(),
+        alternate_phone: (data.alternate_phone || "").trim(),
         address: data.address.trim(),
         state: data.state.trim(),
         lga: data.lga.trim(),
         passport: data.passport_url || "",
         passport_url: data.passport_url || "",
         signature_url: data.signature_url || "",
+        id_card_url: data.id_card_url || "",
         relationship: data.relationship || "",
         occupation: data.occupation || "",
         organization: data.organization || "",
         consent_attestation: Boolean(data.consent_attestation),
       }
 
-      if (!staff.guarantor_1?.first_name && !staff.guarantor_1?.full_name) {
+      const g1HasData = staff.guarantor_1?.first_name || staff.guarantor_1?.full_name
+      const g2HasData = staff.guarantor_2?.first_name || staff.guarantor_2?.full_name
+
+      if (!g1HasData) {
         await sql`UPDATE biodata SET guarantor_1 = ${sql.json(gObj as any)} WHERE id = ${staff.id}`
-      } else if (!staff.guarantor_2?.first_name && !staff.guarantor_2?.full_name) {
+      } else if (!g2HasData) {
+        await sql`UPDATE biodata SET guarantor_2 = ${sql.json(gObj as any)} WHERE id = ${staff.id}`
+      } else if (staff.guarantor_1?.first_name && data.first_name.toLowerCase().includes(staff.guarantor_1.first_name.toLowerCase())) {
+        await sql`UPDATE biodata SET guarantor_1 = ${sql.json(gObj as any)} WHERE id = ${staff.id}`
+      } else if (staff.guarantor_2?.first_name && data.first_name.toLowerCase().includes(staff.guarantor_2.first_name.toLowerCase())) {
         await sql`UPDATE biodata SET guarantor_2 = ${sql.json(gObj as any)} WHERE id = ${staff.id}`
       }
     }

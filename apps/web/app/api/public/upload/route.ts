@@ -24,9 +24,10 @@ export async function POST(request: NextRequest) {
 
     // 1. Attempt Cloudinary upload
     try {
+      const isPdf = mime.includes("pdf") || (file.name || "").toLowerCase().endsWith(".pdf")
       const cld = await uploadToCloudinary(buffer, {
         folder,
-        resourceType: "image",
+        resourceType: isPdf ? "auto" : "image",
         filename,
         mime,
       })
