@@ -40,6 +40,7 @@ interface Guarantor {
   email: string
   phone: string
   passport?: string
+  passport_url?: string
   signature_url?: string
   address: string
   state?: string
@@ -61,12 +62,15 @@ interface BioDataRecord {
   gender?: string
   disability?: string
   passport?: string
+  passport_url?: string
   signature_url?: string
   guarantor_1?: Guarantor
   guarantor_2?: Guarantor
   identification_nin?: string
   id_card_front?: string
+  id_card_front_url?: string
   id_card_back?: string
+  id_card_back_url?: string
   designation?: string
   company_email?: string
   department?: string
@@ -76,8 +80,11 @@ interface BioDataRecord {
   state_of_origin?: string
   lga_of_origin?: string
   current_state?: string
+  current_state_of_residence?: string
   current_lga?: string
+  current_lga_of_residence?: string
   current_address?: string
+  current_residence_address?: string
   country?: string
   highest_education_level?: string
   school_name?: string
@@ -105,6 +112,7 @@ export default function AdminBioDataDetailPage() {
   const [error, setError] = React.useState("")
   const [success, setSuccess] = React.useState("")
   const [copied, setCopied] = React.useState(false)
+  const [copiedLink, setCopiedLink] = React.useState(false)
   const [updatingIdCard, setUpdatingIdCard] = React.useState(false)
   const [resendingEmail, setResendingEmail] = React.useState(false)
 
@@ -127,6 +135,12 @@ export default function AdminBioDataDetailPage() {
     workstation: "",
     marital_status: "Single",
     idcard: false,
+    identification_nin: "",
+    state_of_origin: "",
+    lga_of_origin: "",
+    current_state_of_residence: "",
+    current_lga_of_residence: "",
+    current_residence_address: "",
     highest_education_level: "",
     school_name: "",
     bank_name: "",
@@ -167,6 +181,16 @@ export default function AdminBioDataDetailPage() {
       navigator.clipboard.writeText(record.staff_uid)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
+    }
+  }
+
+  const copyEditLink = () => {
+    if (record?.staff_uid) {
+      const origin = typeof window !== "undefined" ? window.location.origin : ""
+      const link = `${origin}/bio-data/edit?staff_id=${encodeURIComponent(record.staff_uid)}`
+      navigator.clipboard.writeText(link)
+      setCopiedLink(true)
+      setTimeout(() => setCopiedLink(false), 2000)
     }
   }
 
@@ -228,6 +252,12 @@ export default function AdminBioDataDetailPage() {
       workstation: record.workstation || "",
       marital_status: record.marital_status || "Single",
       idcard: Boolean(record.idcard),
+      identification_nin: record.identification_nin || "",
+      state_of_origin: record.state_of_origin || "",
+      lga_of_origin: record.lga_of_origin || "",
+      current_state_of_residence: record.current_state_of_residence || record.current_state || "",
+      current_lga_of_residence: record.current_lga_of_residence || record.current_lga || "",
+      current_residence_address: record.current_residence_address || record.current_address || "",
       highest_education_level: record.highest_education_level || "",
       school_name: record.school_name || "",
       bank_name: record.bank_name || "",
@@ -381,6 +411,26 @@ export default function AdminBioDataDetailPage() {
           </button>
 
           <button
+            onClick={copyEditLink}
+            className="flex items-center gap-1.5 rounded border rule bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--ink)] hover:border-[var(--brass)] transition-colors"
+            title="Copy Public Edit Link for this staff member"
+          >
+            <ExternalLink className="h-3.5 w-3.5 text-[var(--brass)]" />
+            <span>{copiedLink ? "Link Copied!" : "Copy Edit Link"}</span>
+          </button>
+
+          <Link
+            href={`/bio-data/edit?staff_id=${encodeURIComponent(record.staff_uid)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 rounded border rule bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--ink)] hover:border-[var(--brass)] hover:text-[var(--brass)] transition-colors"
+            title="Open Public Edit Form in a new tab"
+          >
+            <ExternalLink className="h-3.5 w-3.5 text-[var(--brass)]" />
+            <span>Open Edit Form</span>
+          </Link>
+
+          <button
             onClick={handlePrint}
             className="flex items-center gap-1.5 rounded border rule bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--ink)] hover:border-[var(--brass)] hover:text-[var(--brass)] transition-colors"
           >
@@ -423,9 +473,9 @@ export default function AdminBioDataDetailPage() {
       <div className="rounded-xl border rule bg-[var(--surface)] p-6">
         <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-            {record.passport ? (
+            {record.passport_url || record.passport ? (
               <img
-                src={record.passport}
+                src={record.passport_url || record.passport}
                 alt={fullName}
                 className="h-28 w-28 shrink-0 rounded-xl border-2 border-[var(--brass)]/40 object-cover shadow-md bg-[var(--bg)]"
               />
@@ -574,21 +624,21 @@ export default function AdminBioDataDetailPage() {
             <div>
               <span className="text-[var(--muted-custom)] block">Current State</span>
               <span className="font-semibold text-[var(--ink)]">
-                {record.current_state || "N/A"}
+                {record.current_state_of_residence || record.current_state || "N/A"}
               </span>
             </div>
 
             <div>
               <span className="text-[var(--muted-custom)] block">Current LGA</span>
               <span className="font-semibold text-[var(--ink)]">
-                {record.current_lga || "N/A"}
+                {record.current_lga_of_residence || record.current_lga || "N/A"}
               </span>
             </div>
 
             <div className="col-span-2">
               <span className="text-[var(--muted-custom)] block">Current Residence Address</span>
               <span className="font-semibold text-[var(--ink)]">
-                {record.current_address || "N/A"}
+                {record.current_residence_address || record.current_address || "N/A"}
               </span>
             </div>
           </div>
@@ -687,16 +737,16 @@ export default function AdminBioDataDetailPage() {
             <span className="font-mono text-xs text-[var(--muted-custom)] block">
               Identity Document (Front)
             </span>
-            {record.id_card_front ? (
+            {record.id_card_front_url || record.id_card_front ? (
               <div className="overflow-hidden rounded-lg border rule bg-[var(--bg)]">
                 <img
-                  src={record.id_card_front}
+                  src={record.id_card_front_url || record.id_card_front}
                   alt="Identity Card Front"
                   className="w-full max-h-72 object-contain bg-black/5"
                 />
                 <div className="p-2 text-right">
                   <a
-                    href={record.id_card_front}
+                    href={record.id_card_front_url || record.id_card_front}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--brass)] hover:underline"
@@ -718,16 +768,16 @@ export default function AdminBioDataDetailPage() {
             <span className="font-mono text-xs text-[var(--muted-custom)] block">
               Identity Document (Back)
             </span>
-            {record.id_card_back ? (
+            {record.id_card_back_url || record.id_card_back ? (
               <div className="overflow-hidden rounded-lg border rule bg-[var(--bg)]">
                 <img
-                  src={record.id_card_back}
+                  src={record.id_card_back_url || record.id_card_back}
                   alt="Identity Card Back"
                   className="w-full max-h-72 object-contain bg-black/5"
                 />
                 <div className="p-2 text-right">
                   <a
-                    href={record.id_card_back}
+                    href={record.id_card_back_url || record.id_card_back}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--brass)] hover:underline"
@@ -799,9 +849,9 @@ export default function AdminBioDataDetailPage() {
             </div>
 
             <div className="flex items-start gap-3">
-              {record.guarantor_1?.passport ? (
+              {record.guarantor_1?.passport_url || record.guarantor_1?.passport ? (
                 <img
-                  src={record.guarantor_1.passport}
+                  src={record.guarantor_1.passport_url || record.guarantor_1.passport}
                   alt={record.guarantor_1.full_name || "Guarantor 1"}
                   className="h-16 w-16 shrink-0 rounded-lg border rule object-cover bg-[var(--surface)]"
                 />
@@ -872,9 +922,9 @@ export default function AdminBioDataDetailPage() {
             </div>
 
             <div className="flex items-start gap-3">
-              {record.guarantor_2?.passport ? (
+              {record.guarantor_2?.passport_url || record.guarantor_2?.passport ? (
                 <img
-                  src={record.guarantor_2.passport}
+                  src={record.guarantor_2.passport_url || record.guarantor_2.passport}
                   alt={record.guarantor_2.full_name || "Guarantor 2"}
                   className="h-16 w-16 shrink-0 rounded-lg border rule object-cover bg-[var(--surface)]"
                 />
@@ -1234,17 +1284,20 @@ export default function AdminBioDataDetailPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                 <div>
-                  <label className="block text-[var(--muted-custom)] mb-1">Marital Status</label>
-                  <select
-                    value={editForm.marital_status}
-                    onChange={(e) => setEditForm({ ...editForm, marital_status: e.target.value })}
-                    className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
-                  >
-                    <option value="Single">Single</option>
-                    <option value="Married">Married</option>
-                    <option value="Divorced">Divorced</option>
-                    <option value="Widowed">Widowed</option>
-                  </select>
+                  <label className="block text-[var(--muted-custom)] mb-1">National ID Number (NIN)</label>
+                  <input
+                    type="text"
+                    maxLength={11}
+                    value={editForm.identification_nin}
+                    onChange={(e) =>
+                      setEditForm({
+                        ...editForm,
+                        identification_nin: e.target.value.replace(/\D/g, "").slice(0, 11),
+                      })
+                    }
+                    placeholder="11-digit NIN"
+                    className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)] font-mono text-xs"
+                  />
                 </div>
                 <div>
                   <label className="block text-[var(--muted-custom)] mb-1">Smart ID Card</label>
@@ -1256,6 +1309,122 @@ export default function AdminBioDataDetailPage() {
                     <option value="false">Pending Issuance</option>
                     <option value="true">Issued & Active</option>
                   </select>
+                </div>
+              </div>
+
+              {/* Residential & Origin Fields */}
+              <div className="border-t rule pt-3 space-y-3">
+                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--brass)]">
+                  Residence & Origin Details
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[var(--muted-custom)] mb-1">State of Origin</label>
+                    <input
+                      type="text"
+                      value={editForm.state_of_origin}
+                      onChange={(e) => setEditForm({ ...editForm, state_of_origin: e.target.value })}
+                      className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[var(--muted-custom)] mb-1">LGA of Origin</label>
+                    <input
+                      type="text"
+                      value={editForm.lga_of_origin}
+                      onChange={(e) => setEditForm({ ...editForm, lga_of_origin: e.target.value })}
+                      className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[var(--muted-custom)] mb-1">Current State of Residence</label>
+                    <input
+                      type="text"
+                      value={editForm.current_state_of_residence}
+                      onChange={(e) => setEditForm({ ...editForm, current_state_of_residence: e.target.value })}
+                      className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[var(--muted-custom)] mb-1">Current LGA of Residence</label>
+                    <input
+                      type="text"
+                      value={editForm.current_lga_of_residence}
+                      onChange={(e) => setEditForm({ ...editForm, current_lga_of_residence: e.target.value })}
+                      className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[var(--muted-custom)] mb-1">Current Residence Address</label>
+                  <textarea
+                    rows={2}
+                    value={editForm.current_residence_address}
+                    onChange={(e) => setEditForm({ ...editForm, current_residence_address: e.target.value })}
+                    placeholder="Residential street address..."
+                    className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                  />
+                </div>
+              </div>
+
+              {/* Education & Banking */}
+              <div className="border-t rule pt-3 space-y-3">
+                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--brass)]">
+                  Education & Bank Settlement
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[var(--muted-custom)] mb-1">School / Institution</label>
+                    <input
+                      type="text"
+                      value={editForm.school_name}
+                      onChange={(e) => setEditForm({ ...editForm, school_name: e.target.value })}
+                      className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[var(--muted-custom)] mb-1">Highest Qualification</label>
+                    <input
+                      type="text"
+                      value={editForm.highest_education_level}
+                      onChange={(e) => setEditForm({ ...editForm, highest_education_level: e.target.value })}
+                      className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-[var(--muted-custom)] mb-1">Bank Name</label>
+                    <input
+                      type="text"
+                      value={editForm.bank_name}
+                      onChange={(e) => setEditForm({ ...editForm, bank_name: e.target.value })}
+                      className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[var(--muted-custom)] mb-1">Account Number</label>
+                    <input
+                      type="text"
+                      value={editForm.account_number}
+                      onChange={(e) => setEditForm({ ...editForm, account_number: e.target.value })}
+                      className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)] font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[var(--muted-custom)] mb-1">Account Name</label>
+                    <input
+                      type="text"
+                      value={editForm.account_name}
+                      onChange={(e) => setEditForm({ ...editForm, account_name: e.target.value })}
+                      className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+                    />
+                  </div>
                 </div>
               </div>
 

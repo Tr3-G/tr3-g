@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { createBioData, saveImageBytes } from "@/lib/db"
+import { createBioData, getBioDataById, getBioDataByUid, updateBioData, saveImageBytes } from "@/lib/db"
 import { uploadToCloudinary } from "@/lib/cloudinary"
 import { sendBioDataSubmittedEmail } from "@/lib/brevo"
 
@@ -271,4 +271,209 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     )
   }
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    const searchParams = request.nextUrl.searchParams
+    const staffUid = (searchParams.get("staff_uid") || searchParams.get("staff_id") || "").trim()
+    const id = (searchParams.get("id") || "").trim()
+
+    if (!staffUid && !id) {
+      return NextResponse.json(
+        { error: "Staff ID (staff_id) or Record ID (id) is required for lookup." },
+        { status: 400 }
+      )
+    }
+
+    let record = null
+    if (staffUid) {
+      record = await getBioDataByUid(staffUid)
+    }
+    if (!record && id) {
+      record = await getBioDataById(id)
+    }
+
+    if (!record) {
+      return NextResponse.json(
+        { error: `No personnel BioData record found for ${staffUid || id}. Please check the ID and try again.` },
+        { status: 404 }
+      )
+    }
+
+    return NextResponse.json({
+      success: true,
+      record,
+    })
+  } catch (error: any) {
+    console.error("Public BioData GET error:", error)
+    return NextResponse.json(
+      { error: error.message || "Failed to retrieve personnel BioData" },
+      { status: 500 }
+    )
+  }
+}
+
+export async function PUT(request: NextRequest) {
+  try {
+    const contentType = request.headers.get("content-type") || ""
+    let inputData: any = {}
+    let uploadedPassportUrl = ""
+    let uploadedSignatureUrl = ""
+    let uploadedIdFrontUrl = ""
+    let uploadedIdBackUrl = ""
+
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await request.formData()
+      const passportFile = formData.get("passport") as File | null
+      const signatureFile = (formData.get("signature") || formData.get("personal_signature")) as File | null
+      const idFrontFile = formData.get("id_card_front") as File | null
+      const idBackFile = formData.get("id_card_back") as File | null
+
+      const [pUrl, sUrl, idFUrl, idBUrl] = await Promise.all([
+        uploadFileHelper(passportFile, "passport"),
+        uploadFileHelper(signatureFile, "signature"),
+        uploadFileHelper(idFrontFile, "id_front"),
+        uploadFileHelper(idBackFile, "id_back"),
+      ])
+
+      uploadedPassportUrl = pUrl || (formData.get("passport_url") as string) || ""
+      uploadedSignatureUrl = sUrl || (formData.get("signature_url") as string) || ""
+      uploadedIdFrontUrl = idFUrl || (formData.get("id_card_front_url") as string) || ""
+      uploadedIdBackUrl = idBUrl || (formData.get("id_card_back_url") as string) || ""
+
+      // Convert formData to object
+      formData.forEach((value, key) => {
+        if (typeof value === "string") {
+          inputData[key] = value
+        }
+      })
+    } else {
+      inputData = await request.json()
+      uploadedPassportUrl = inputData.passport_url || inputData.passport || ""
+      uploadedSignatureUrl = inputData.signature_url || inputData.signature || ""
+      uploadedIdFrontUrl = inputData.id_card_front_url || inputData.id_card_front || ""
+      uploadedIdBackUrl = inputData.id_card_back_url || inputData.id_card_back || ""
+    }
+
+    const staffUid = (inputData.staff_uid || inputData.staff_id || "").trim()
+    const recordId = (inputData.id || inputData._id || "").trim()
+
+    if (!staffUid && !recordId) {
+      return NextResponse.json(
+        { error: "Staff UID or Record ID is required to update personnel BioData." },
+        { status: 400 }
+      )
+    }
+
+    // Locate existing record
+    let existing = null
+    if (staffUid) {
+      existing = await getBioDataByUid(staffUid)
+    }
+    if (!existing && recordId) {
+      existing = await getBioDataById(recordId)
+    }
+
+    if (!existing) {
+      return NextResponse.json(
+        { error: "Personnel BioData record not found. Please verify your Staff ID." },
+        { status: 404 }
+      )
+    }
+
+    // STRICT LOCK RULE: Any field that was previously filled in existing record cannot be overwritten!
+    // Only previously empty/blank/null fields can be populated with new values.
+    const updates: Record<string, any> = {}
+
+    const isFilled = (val: any): boolean => {
+      if (val === undefined || val === null) return false
+      if (typeof val === "string") return val.trim().length > 0 && val.trim().toLowerCase() !== "null"
+      if (typeof val === "boolean") return val === true
+      if (typeof val === "number") return true
+      return false
+    }
+
+    // Mapping of editable fields
+    const textFields = [
+      "first_name", "last_name", "other_name", "email",
+      "phone_number", "phone_number_2", "marital_status", "date_of_birth", "gender", "disability",
+      "state_of_origin", "lga_of_origin", "country",
+      "current_state_of_residence", "current_lga_of_residence", "current_residence_address",
+      "identification_nin", "highest_education_level", "school_name",
+      "education_state", "education_lga", "education_address", "years_spent",
+      "bank_name", "bank_code", "account_number", "account_name"
+    ]
+
+    for (const key of textFields) {
+      const existingVal = (existing as any)[key]
+      if (isFilled(existingVal)) {
+        // Locked! Preserve existing value
+        continue
+      }
+
+      // Check incoming value (also checking aliases)
+      let incomingVal = inputData[key]
+      if (incomingVal === undefined) {
+        if (key === "current_state_of_residence") incomingVal = inputData.current_state
+        if (key === "current_lga_of_residence") incomingVal = inputData.current_lga
+        if (key === "current_residence_address") incomingVal = inputData.current_address
+      }
+
+      if (isFilled(incomingVal)) {
+        if (key === "phone_number" || key === "phone_number_2") {
+          incomingVal = String(incomingVal).replace(/\D/g, "")
+        }
+        if (key === "identification_nin") {
+          incomingVal = String(incomingVal).replace(/\D/g, "")
+        }
+        updates[key] = typeof incomingVal === "string" ? incomingVal.trim() : incomingVal
+      }
+    }
+
+    // File attachments: only allow if previously empty
+    if (!isFilled(existing.passport_url) && isFilled(uploadedPassportUrl)) {
+      updates.passport_url = uploadedPassportUrl
+    }
+    if (!isFilled(existing.signature_url) && isFilled(uploadedSignatureUrl)) {
+      updates.signature_url = uploadedSignatureUrl
+    }
+    if (!isFilled(existing.id_card_front_url) && isFilled(uploadedIdFrontUrl)) {
+      updates.id_card_front_url = uploadedIdFrontUrl
+    }
+    if (!isFilled(existing.id_card_back_url) && isFilled(uploadedIdBackUrl)) {
+      updates.id_card_back_url = uploadedIdBackUrl
+    }
+
+    if (!existing.consent_attestation && (inputData.consent_attestation === true || inputData.consent_attestation === "true" || inputData.consent_attestation === "on")) {
+      updates.consent_attestation = true
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return NextResponse.json({
+        success: true,
+        message: "No fields required updating. All previously submitted fields are verified and locked.",
+        record: existing,
+      })
+    }
+
+    const updated = await updateBioData(existing.id || existing._id!, updates)
+
+    return NextResponse.json({
+      success: true,
+      message: `Updated ${Object.keys(updates).length} incomplete field(s) successfully. Previously submitted data remains securely locked.`,
+      updated_fields: Object.keys(updates),
+      record: updated,
+    })
+  } catch (error: any) {
+    console.error("Public BioData update error:", error)
+    return NextResponse.json(
+      { error: error.message || "Failed to update personnel BioData" },
+      { status: 500 }
+    )
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  return PUT(request)
 }

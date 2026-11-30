@@ -358,6 +358,16 @@ export default function AdminBioDataListPage() {
           </Link>
 
           <Link
+            href="/bio-data/edit"
+            target="_blank"
+            className="flex items-center gap-1.5 rounded border rule bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--ink)] transition-colors hover:border-[var(--brass)]"
+            title="Open Public Self-Service Edit Portal"
+          >
+            <ExternalLink className="h-3.5 w-3.5 text-[var(--brass)]" />
+            <span>Public Edit Portal</span>
+          </Link>
+
+          <Link
             href="/admin/biodata/new"
             className="flex items-center gap-1.5 rounded bg-[var(--brass)] px-3.5 py-2 font-mono text-xs font-semibold text-black transition-opacity hover:opacity-90 shadow-sm"
           >
@@ -652,6 +662,16 @@ export default function AdminBioDataListPage() {
                             title="View Full Profile & ID Card"
                           >
                             <Eye className="h-4 w-4" />
+                          </Link>
+
+                          <Link
+                            href={`/bio-data/edit?staff_id=${encodeURIComponent(rec.staff_uid)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="rounded p-1.5 text-[var(--muted-custom)] hover:text-[var(--brass)] hover:bg-[var(--bg)] transition-colors"
+                            title="Open Public Self-Service Edit Form"
+                          >
+                            <ExternalLink className="h-4 w-4" />
                           </Link>
 
                           {canDelete && (

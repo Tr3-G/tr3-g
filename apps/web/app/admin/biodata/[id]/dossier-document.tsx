@@ -9,6 +9,7 @@ export interface Guarantor {
   email: string
   phone: string
   passport?: string
+  passport_url?: string
   signature_url?: string
   address: string
   state?: string
@@ -30,12 +31,15 @@ export interface BioDataRecord {
   gender?: string
   disability?: string
   passport?: string
+  passport_url?: string
   signature_url?: string
   guarantor_1?: Guarantor
   guarantor_2?: Guarantor
   identification_nin?: string
   id_card_front?: string
+  id_card_front_url?: string
   id_card_back?: string
+  id_card_back_url?: string
   designation?: string
   company_email?: string
   department?: string
@@ -45,8 +49,11 @@ export interface BioDataRecord {
   state_of_origin?: string
   lga_of_origin?: string
   current_state?: string
+  current_state_of_residence?: string
   current_lga?: string
+  current_lga_of_residence?: string
   current_address?: string
+  current_residence_address?: string
   country?: string
   highest_education_level?: string
   school_name?: string
@@ -153,10 +160,10 @@ export function DossierDocument({ record }: { record: BioDataRecord }) {
             <div className="p-3 flex items-start gap-4">
               {/* Passport Photo */}
               <div className="shrink-0 text-center">
-                {record.passport ? (
+                {record.passport_url || record.passport ? (
                   <div className="w-[82px] h-[98px] rounded border-2 border-slate-300 overflow-hidden bg-white shadow-sm flex items-center justify-center">
                     <img
-                      src={record.passport}
+                      src={record.passport_url || record.passport}
                       alt={fullName}
                       className="w-full h-full object-cover"
                       crossOrigin="anonymous"
@@ -296,14 +303,14 @@ export function DossierDocument({ record }: { record: BioDataRecord }) {
                 <tr className="border-b border-slate-200 bg-slate-50/50">
                   <td className="py-1 px-3 text-slate-500 font-medium">Current State / LGA:</td>
                   <td className="py-1 px-3 font-semibold text-slate-800" colSpan={3}>
-                    {record.current_state || "N/A"}{record.current_lga ? ` • LGA: ${record.current_lga}` : ""}
+                    {record.current_state_of_residence || record.current_state || "N/A"}{(record.current_lga_of_residence || record.current_lga) ? ` • LGA: ${record.current_lga_of_residence || record.current_lga}` : ""}
                   </td>
                 </tr>
 
                 <tr className="bg-white">
                   <td className="py-1 px-3 text-slate-500 font-medium align-top">Residential Address:</td>
                   <td className="py-1 px-3 font-semibold text-slate-800 leading-snug" colSpan={3}>
-                    {record.current_address || "None provided"}
+                    {record.current_residence_address || record.current_address || "None provided"}
                   </td>
                 </tr>
               </tbody>
@@ -455,14 +462,14 @@ export function DossierDocument({ record }: { record: BioDataRecord }) {
                   <span className="font-bold text-[#0b2345] text-[10px] uppercase">
                     First Guarantor (Primary)
                   </span>
-                  {record.guarantor_1?.passport && (
+                  {record.guarantor_1?.passport_url || record.guarantor_1?.passport ? (
                     <img
-                      src={record.guarantor_1.passport}
+                      src={record.guarantor_1.passport_url || record.guarantor_1.passport}
                       alt={g1Name}
                       className="w-7 h-8 object-cover rounded border border-slate-300"
                       crossOrigin="anonymous"
                     />
-                  )}
+                  ) : null}
                 </div>
 
                 <div>
@@ -525,14 +532,14 @@ export function DossierDocument({ record }: { record: BioDataRecord }) {
                   <span className="font-bold text-[#0b2345] text-[10px] uppercase">
                     Second Guarantor (Secondary)
                   </span>
-                  {record.guarantor_2?.passport && (
+                  {record.guarantor_2?.passport_url || record.guarantor_2?.passport ? (
                     <img
-                      src={record.guarantor_2.passport}
+                      src={record.guarantor_2.passport_url || record.guarantor_2.passport}
                       alt={g2Name}
                       className="w-7 h-8 object-cover rounded border border-slate-300"
                       crossOrigin="anonymous"
                     />
-                  )}
+                  ) : null}
                 </div>
 
                 <div>
@@ -606,10 +613,10 @@ export function DossierDocument({ record }: { record: BioDataRecord }) {
                 <span className="text-[8px] font-bold text-slate-500 uppercase block mb-1">
                   National ID (Front)
                 </span>
-                {record.id_card_front ? (
+                {record.id_card_front_url || record.id_card_front ? (
                   <div className="h-16 w-full rounded border border-slate-200 overflow-hidden bg-slate-50 flex items-center justify-center">
                     <img
-                      src={record.id_card_front}
+                      src={record.id_card_front_url || record.id_card_front}
                       alt="ID Front"
                       className="max-h-full max-w-full object-contain"
                       crossOrigin="anonymous"
@@ -627,10 +634,10 @@ export function DossierDocument({ record }: { record: BioDataRecord }) {
                 <span className="text-[8px] font-bold text-slate-500 uppercase block mb-1">
                   National ID (Back)
                 </span>
-                {record.id_card_back ? (
+                {record.id_card_back_url || record.id_card_back ? (
                   <div className="h-16 w-full rounded border border-slate-200 overflow-hidden bg-slate-50 flex items-center justify-center">
                     <img
-                      src={record.id_card_back}
+                      src={record.id_card_back_url || record.id_card_back}
                       alt="ID Back"
                       className="max-h-full max-w-full object-contain"
                       crossOrigin="anonymous"

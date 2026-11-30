@@ -125,6 +125,12 @@ const SITEMAP_DATA: SitemapSection[] = [
         badge: "Intake",
       },
       {
+        title: "Personnel BioData Self-Service Update",
+        path: "/bio-data/edit",
+        description: "Secure staff self-service update portal to complete missing biodata fields with read-only locks on confirmed data.",
+        badge: "Portal",
+      },
+      {
         title: "Guarantor Attestation Portal",
         path: "/guarantor-form",
         description: "Dedicated portal for personal and professional guarantors to endorse staff members and submit legal attestations.",
