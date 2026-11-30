@@ -183,13 +183,17 @@ export interface BioData {
   date_of_birth: string
   gender: string
   passport_url?: string
+  passport?: string
   signature_url?: string
 
   state_of_origin: string
   lga_of_origin: string
   current_state_of_residence: string
+  current_state?: string
   current_lga_of_residence: string
+  current_lga?: string
   current_residence_address: string
+  current_address?: string
   country: string
   disability?: string
 
@@ -198,7 +202,9 @@ export interface BioData {
 
   identification_nin: string
   id_card_front_url?: string
+  id_card_front?: string
   id_card_back_url?: string
+  id_card_back?: string
 
   designation: string
   company_email?: string
@@ -847,6 +853,25 @@ export async function updateRecruitmentForm(id: string, updates: Partial<Recruit
   const values = { ...updates, updated_at: new Date().toISOString() } as Record<string, unknown>
   delete values._id
   delete values.id
+
+  if ("current_address" in values && !("current_residence_address" in values)) {
+    values.current_residence_address = values.current_address
+  }
+  if ("current_state" in values && !("current_state_of_residence" in values)) {
+    values.current_state_of_residence = values.current_state
+  }
+  if ("current_lga" in values && !("current_lga_of_residence" in values)) {
+    values.current_lga_of_residence = values.current_lga
+  }
+  if ("passport" in values && !("passport_url" in values)) {
+    values.passport_url = values.passport
+  }
+  if ("id_card_front" in values && !("id_card_front_url" in values)) {
+    values.id_card_front_url = values.id_card_front
+  }
+  if ("id_card_back" in values && !("id_card_back_url" in values)) {
+    values.id_card_back_url = values.id_card_back
+  }
   for (const key of ["title", "description", "category", "active", "updated_at"]) {
     if (key in values) await sql.unsafe(`UPDATE recruitment_forms SET ${key} = $1 WHERE id = $2`, [values[key] as any, id])
   }
@@ -925,6 +950,25 @@ export async function updateGalleryItem(id: string, updates: Partial<GalleryItem
   const values = { ...updates, updated_at: new Date().toISOString() } as Record<string, unknown>
   delete values._id
   delete values.id
+
+  if ("current_address" in values && !("current_residence_address" in values)) {
+    values.current_residence_address = values.current_address
+  }
+  if ("current_state" in values && !("current_state_of_residence" in values)) {
+    values.current_state_of_residence = values.current_state
+  }
+  if ("current_lga" in values && !("current_lga_of_residence" in values)) {
+    values.current_lga_of_residence = values.current_lga
+  }
+  if ("passport" in values && !("passport_url" in values)) {
+    values.passport_url = values.passport
+  }
+  if ("id_card_front" in values && !("id_card_front_url" in values)) {
+    values.id_card_front_url = values.id_card_front
+  }
+  if ("id_card_back" in values && !("id_card_back_url" in values)) {
+    values.id_card_back_url = values.id_card_back
+  }
   for (const key of ["title", "description", "media_url", "media_type", "public_id", "is_public", "file_size", "mime_type", "sort_order", "updated_at"]) {
     if (key in values) {
       await sql.unsafe(`UPDATE gallery SET ${key} = $1 WHERE id = $2`, [values[key] as any, id])
@@ -958,19 +1002,33 @@ function fromBioData(row: any): BioData {
     date_of_birth: row.date_of_birth,
     gender: row.gender,
     passport_url: row.passport_url,
+    passport: row.passport_url || "",
     signature_url: row.signature_url || "",
     state_of_origin: row.state_of_origin,
     lga_of_origin: row.lga_of_origin,
     current_state_of_residence: row.current_state_of_residence,
+    current_state: row.current_state_of_residence || "",
     current_lga_of_residence: row.current_lga_of_residence,
+    current_lga: row.current_lga_of_residence || "",
     current_residence_address: row.current_residence_address,
+    current_address: row.current_residence_address || "",
     country: row.country,
     disability: row.disability,
-    guarantor_1: row.guarantor_1 || {},
-    guarantor_2: row.guarantor_2 || {},
+    guarantor_1: row.guarantor_1 ? {
+      ...row.guarantor_1,
+      passport: row.guarantor_1.passport_url || row.guarantor_1.passport || "",
+      passport_url: row.guarantor_1.passport_url || row.guarantor_1.passport || "",
+    } : ({} as any),
+    guarantor_2: row.guarantor_2 ? {
+      ...row.guarantor_2,
+      passport: row.guarantor_2.passport_url || row.guarantor_2.passport || "",
+      passport_url: row.guarantor_2.passport_url || row.guarantor_2.passport || "",
+    } : ({} as any),
     identification_nin: row.identification_nin,
     id_card_front_url: row.id_card_front_url,
+    id_card_front: row.id_card_front_url || "",
     id_card_back_url: row.id_card_back_url,
+    id_card_back: row.id_card_back_url || "",
     designation: row.designation,
     company_email: row.company_email,
     department: row.department,
@@ -1090,6 +1148,25 @@ export async function updateBioData(id: string, updates: Partial<BioData>): Prom
   const values = { ...updates, updated_at: new Date().toISOString() } as Record<string, unknown>
   delete values._id
   delete values.id
+
+  if ("current_address" in values && !("current_residence_address" in values)) {
+    values.current_residence_address = values.current_address
+  }
+  if ("current_state" in values && !("current_state_of_residence" in values)) {
+    values.current_state_of_residence = values.current_state
+  }
+  if ("current_lga" in values && !("current_lga_of_residence" in values)) {
+    values.current_lga_of_residence = values.current_lga
+  }
+  if ("passport" in values && !("passport_url" in values)) {
+    values.passport_url = values.passport
+  }
+  if ("id_card_front" in values && !("id_card_front_url" in values)) {
+    values.id_card_front_url = values.id_card_front
+  }
+  if ("id_card_back" in values && !("id_card_back_url" in values)) {
+    values.id_card_back_url = values.id_card_back
+  }
 
   for (const key of [
     "first_name", "last_name", "other_name", "email", "phone_number", "phone_number_2",
