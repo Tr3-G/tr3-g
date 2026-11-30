@@ -74,7 +74,7 @@ export default function AttendanceKioskPage() {
         const res = await fetch("/api/public/config")
         if (res.ok) {
           const cfg = await res.json()
-          setKioskEnabled(cfg.public_attendance_enabled !== false)
+          setKioskEnabled(cfg.public_attendance_enabled === true || cfg.public_attendance_enabled === "true")
           setUnavailableNotice(
             cfg.public_attendance_notice ||
               "Workforce Attendance Kiosk is currently unavailable or disabled at the moment. Please contact HR or your supervisor."

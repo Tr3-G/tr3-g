@@ -52,19 +52,21 @@ export async function GET() {
       ),
     ])
 
+    const toBool = (val: any) => val === true || val === "true"
+
     return NextResponse.json({
-      public_biodata_create_enabled: Boolean(createEnabled),
-      public_biodata_edit_enabled: Boolean(editEnabled),
-      public_biodata_create_notice: createNotice,
-      public_biodata_edit_notice: editNotice,
-      public_recruitment_enabled: Boolean(recruitmentEnabled),
-      public_recruitment_notice: recruitmentNotice,
-      public_careers_enabled: Boolean(careersEnabled),
-      public_careers_notice: careersNotice,
-      public_attendance_enabled: Boolean(attendanceEnabled),
-      public_attendance_notice: attendanceNotice,
-      public_reports_enabled: Boolean(reportsEnabled),
-      public_reports_notice: reportsNotice,
+      public_biodata_create_enabled: toBool(createEnabled),
+      public_biodata_edit_enabled: toBool(editEnabled),
+      public_biodata_create_notice: typeof createNotice === "string" ? createNotice : String(createNotice || ""),
+      public_biodata_edit_notice: typeof editNotice === "string" ? editNotice : String(editNotice || ""),
+      public_recruitment_enabled: toBool(recruitmentEnabled),
+      public_recruitment_notice: typeof recruitmentNotice === "string" ? recruitmentNotice : String(recruitmentNotice || ""),
+      public_careers_enabled: toBool(careersEnabled),
+      public_careers_notice: typeof careersNotice === "string" ? careersNotice : String(careersNotice || ""),
+      public_attendance_enabled: toBool(attendanceEnabled),
+      public_attendance_notice: typeof attendanceNotice === "string" ? attendanceNotice : String(attendanceNotice || ""),
+      public_reports_enabled: toBool(reportsEnabled),
+      public_reports_notice: typeof reportsNotice === "string" ? reportsNotice : String(reportsNotice || ""),
     })
   } catch (error: any) {
     console.error("Public config fetch error:", error)

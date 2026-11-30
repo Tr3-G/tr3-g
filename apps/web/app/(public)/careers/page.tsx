@@ -61,8 +61,8 @@ export default function CareersPage() {
 
         if (configRes && configRes.ok) {
           const cfg = await configRes.json()
-          setPortalEnabled(cfg.public_careers_enabled !== false)
-          setRecruitmentEnabled(cfg.public_recruitment_enabled !== false)
+          setPortalEnabled(cfg.public_careers_enabled === true || cfg.public_careers_enabled === "true")
+          setRecruitmentEnabled(cfg.public_recruitment_enabled === true || cfg.public_recruitment_enabled === "true")
           setUnavailableNotice(
             cfg.public_careers_notice ||
               "Careers portal and talent acquisition are currently closed or under maintenance. Please check back later."

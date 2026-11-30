@@ -52,7 +52,7 @@ export default function PublicReportSubmitPage() {
         const res = await fetch("/api/public/config")
         if (res.ok) {
           const cfg = await res.json()
-          setPortalEnabled(cfg.public_reports_enabled !== false)
+          setPortalEnabled(cfg.public_reports_enabled === true || cfg.public_reports_enabled === "true")
           setUnavailableNotice(
             cfg.public_reports_notice ||
               "Staff Incident & Shift Report submission is currently unavailable or closed at the moment. Please contact your supervisor."
