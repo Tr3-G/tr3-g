@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { createBioData, getBioDataById, getBioDataByUid, updateBioData, saveImageBytes } from "@/lib/db"
+import { createBioData, getBioDataById, getBioDataByUid, updateBioData, saveImageBytes, getSystemConfig } from "@/lib/db"
 import { uploadToCloudinary } from "@/lib/cloudinary"
 import { sendBioDataSubmittedEmail } from "@/lib/brevo"
 
@@ -40,6 +40,15 @@ async function uploadFileHelper(file: File | null, prefix: string): Promise<stri
 
 export async function POST(request: NextRequest) {
   try {
+    const createEnabled = await getSystemConfig<boolean>("public_biodata_create_enabled", true)
+    if (!createEnabled) {
+      const notice = await getSystemConfig<string>(
+        "public_biodata_create_notice",
+        "Public BioData enrollment is currently unavailable or closed at the moment. Please contact the administrator."
+      )
+      return NextResponse.json({ error: notice }, { status: 403 })
+    }
+
     const contentType = request.headers.get("content-type") || ""
 
     let bodyData: any = {}
@@ -276,6 +285,15 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   try {
+    const editEnabled = await getSystemConfig<boolean>("public_biodata_edit_enabled", true)
+    if (!editEnabled) {
+      const notice = await getSystemConfig<string>(
+        "public_biodata_edit_notice",
+        "BioData self-service portal is currently unavailable at the moment. Please contact the administrator."
+      )
+      return NextResponse.json({ error: notice }, { status: 403 })
+    }
+
     const searchParams = request.nextUrl.searchParams
     const staffUid = (searchParams.get("staff_uid") || searchParams.get("staff_id") || "").trim()
     const id = (searchParams.get("id") || "").trim()
@@ -317,6 +335,15 @@ export async function GET(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   try {
+    const editEnabled = await getSystemConfig<boolean>("public_biodata_edit_enabled", true)
+    if (!editEnabled) {
+      const notice = await getSystemConfig<string>(
+        "public_biodata_edit_notice",
+        "BioData self-service editing is currently unavailable at the moment. Please contact the administrator."
+      )
+      return NextResponse.json({ error: notice }, { status: 403 })
+    }
+
     const contentType = request.headers.get("content-type") || ""
     let inputData: any = {}
     let uploadedPassportUrl = ""
