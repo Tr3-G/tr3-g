@@ -46,7 +46,8 @@ export default function PublicBioDataCreatePage() {
         const res = await fetch("/api/public/config")
         if (res.ok) {
           const cfg = await res.json()
-          setPortalEnabled(cfg.public_biodata_create_enabled !== false)
+          const isEnabled = cfg.public_biodata_create_enabled === true || cfg.public_biodata_create_enabled === "true"
+          setPortalEnabled(isEnabled)
           setUnavailableNotice(
             cfg.public_biodata_create_notice ||
               "Public BioData enrollment is currently unavailable or closed at the moment. Please contact the administrator."

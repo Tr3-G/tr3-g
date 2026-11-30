@@ -1988,13 +1988,30 @@ export interface SystemConfigItem {
   updated_by: string
 }
 
+export function parseConfigValue<T = any>(val: any, defaultValue: T): T {
+  if (val === null || val === undefined) return defaultValue
+  if (typeof val === "boolean") return val as unknown as T
+  if (typeof val === "string") {
+    const trimmed = val.trim()
+    if (trimmed === "true") return true as unknown as T
+    if (trimmed === "false") return false as unknown as T
+    try {
+      const parsed = JSON.parse(trimmed)
+      return parseConfigValue(parsed, defaultValue)
+    } catch {
+      return trimmed as unknown as T
+    }
+  }
+  return val as T
+}
+
 export async function getSystemConfig<T = any>(key: string, defaultValue: T): Promise<T> {
   await ready()
   try {
     const rows = await sql`SELECT value FROM system_config WHERE key = ${key} LIMIT 1`
     const first = rows[0]
     if (!first) return defaultValue
-    return first.value as T
+    return parseConfigValue<T>(first.value, defaultValue)
   } catch (err) {
     console.warn(`Failed to fetch system_config for key "${key}":`, err)
     return defaultValue
@@ -2007,7 +2024,7 @@ export async function getAllSystemConfigs(): Promise<Record<string, any>> {
     const rows = await sql`SELECT key, value, description, updated_at, updated_by FROM system_config ORDER BY key ASC`
     const configs: Record<string, any> = {}
     for (const r of rows) {
-      configs[r.key] = r.value
+      configs[r.key] = parseConfigValue(r.value, r.value)
     }
     return configs
   } catch (err) {
@@ -2032,7 +2049,8 @@ export async function getAllSystemConfigs(): Promise<Record<string, any>> {
 export async function setSystemConfig(key: string, value: any, description = "", updatedBy = ""): Promise<void> {
   await ready()
   const now = new Date().toISOString()
-  const jsonValue = JSON.stringify(value)
+  const normalizedValue = typeof value === "boolean" ? value : typeof value === "string" ? value.trim() : value
+  const jsonValue = JSON.stringify(normalizedValue)
   await sql`
     INSERT INTO system_config (key, value, description, updated_at, updated_by)
     VALUES (${key}, ${jsonValue}::jsonb, ${description}, ${now}, ${updatedBy})
