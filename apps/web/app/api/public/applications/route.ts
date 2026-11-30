@@ -1,10 +1,28 @@
 import { NextRequest, NextResponse } from "next/server"
-import { createApplication, getContentById, saveImageBytes } from "@/lib/db"
+import { createApplication, getContentById, saveImageBytes, getSystemConfig } from "@/lib/db"
 import { uploadToCloudinary } from "@/lib/cloudinary"
 import { sendApplicationConfirmationEmail } from "@/lib/brevo"
 
 export async function POST(request: NextRequest) {
   try {
+    const careersEnabled = await getSystemConfig("public_careers_enabled", true)
+    if (!careersEnabled) {
+      const notice = await getSystemConfig(
+        "public_careers_notice",
+        "Public careers portal and talent acquisition are currently closed or disabled at the moment."
+      )
+      return NextResponse.json({ error: notice }, { status: 403 })
+    }
+
+    const recruitmentEnabled = await getSystemConfig("public_recruitment_enabled", true)
+    if (!recruitmentEnabled) {
+      const notice = await getSystemConfig(
+        "public_recruitment_notice",
+        "Public recruitment application forms are currently disabled or not accepting submissions at the moment."
+      )
+      return NextResponse.json({ error: notice }, { status: 403 })
+    }
+
     const contentType = request.headers.get("content-type") || ""
 
     let fullName = ""

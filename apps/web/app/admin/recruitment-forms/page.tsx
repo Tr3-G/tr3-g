@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import {
   ClipboardList,
   Plus,
@@ -252,13 +253,13 @@ export default function AdminRecruitmentFormsPage() {
             <span>Download CSV</span>
           </button>
           {canCreate && (
-            <button
-              onClick={startCreate}
+            <Link
+              href="/admin/recruitment-forms/new"
               className="btn-brass inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold"
             >
               <Plus className="h-4 w-4" />
               <span>Create Recruitment Form</span>
-            </button>
+            </Link>
           )}
         </div>
       </div>

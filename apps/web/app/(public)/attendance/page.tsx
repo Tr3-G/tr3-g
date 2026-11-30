@@ -19,6 +19,8 @@ import {
   Sparkles,
   ArrowRight,
   RefreshCw,
+  Shield,
+  Loader2,
 } from "lucide-react"
 
 interface StaffProfile {
@@ -45,6 +47,10 @@ interface TodayAttendance {
 }
 
 export default function AttendanceKioskPage() {
+  const [configLoading, setConfigLoading] = React.useState(true)
+  const [kioskEnabled, setKioskEnabled] = React.useState(true)
+  const [unavailableNotice, setUnavailableNotice] = React.useState("")
+
   const [inputUid, setInputUid] = React.useState("")
   const [loading, setLoading] = React.useState(false)
   const [actionLoading, setActionLoading] = React.useState(false)
@@ -60,6 +66,28 @@ export default function AttendanceKioskPage() {
   const [actionSuccess, setActionSuccess] = React.useState<string | null>(null)
 
   const inputRef = React.useRef<HTMLInputElement>(null)
+
+  // Fetch System Configuration
+  React.useEffect(() => {
+    async function checkConfig() {
+      try {
+        const res = await fetch("/api/public/config")
+        if (res.ok) {
+          const cfg = await res.json()
+          setKioskEnabled(cfg.public_attendance_enabled !== false)
+          setUnavailableNotice(
+            cfg.public_attendance_notice ||
+              "Workforce Attendance Kiosk is currently unavailable or disabled at the moment. Please contact HR or your supervisor."
+          )
+        }
+      } catch (err) {
+        console.warn("Attendance config check error:", err)
+      } finally {
+        setConfigLoading(false)
+      }
+    }
+    checkConfig()
+  }, [])
 
   // Real-time clock update
   React.useEffect(() => {
@@ -187,6 +215,60 @@ export default function AttendanceKioskPage() {
         day: "numeric",
       })
     : "Loading date..."
+
+  if (configLoading) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="h-6 w-6 animate-spin text-[var(--brass)]" />
+          <span className="font-mono text-xs text-[var(--muted-custom)]">Verifying attendance kiosk availability...</span>
+        </div>
+      </div>
+    )
+  }
+
+  if (!kioskEnabled) {
+    return (
+      <div className="max-w-xl mx-auto px-6 py-20">
+        <div className="rounded-xl border border-amber-500/30 bg-[var(--surface)] p-8 text-center space-y-6 shadow-xl">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-500">
+            <Shield className="h-8 w-8" />
+          </div>
+          <div>
+            <span className="rounded bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-500">
+              TERMINAL CURRENTLY UNAVAILABLE
+            </span>
+            <h1 className="mt-3 font-display text-2xl sm:text-3xl font-bold text-[var(--ink)]">
+              Attendance Kiosk Offline
+            </h1>
+            <p className="mt-3 text-sm text-[var(--muted-custom)] leading-relaxed">
+              {unavailableNotice ||
+                "Workforce Attendance Kiosk is currently unavailable or disabled at the moment. Please contact HR or your supervisor."}
+            </p>
+          </div>
+
+          <div className="rounded-lg border rule bg-[var(--bg)] p-4 font-mono text-xs text-[var(--muted-custom)] text-left space-y-2">
+            <p className="font-semibold text-[var(--ink)] flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 text-amber-500" />
+              Clock-In Notice
+            </p>
+            <p>
+              Daily check-in and check-out logs are paused. Staff members unable to register their attendance should submit a shift report or alert the operations desk.
+            </p>
+          </div>
+
+          <div className="flex justify-center gap-4">
+            <Link href="/" className="btn-brass px-6 py-2.5 rounded text-xs font-semibold">
+              Return to Home
+            </Link>
+            <Link href="/reports/submit" className="btn-outline px-6 py-2.5 rounded text-xs font-semibold">
+              Submit Shift Report
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="relative min-h-[90vh] flex flex-col items-center justify-center px-4 py-12">

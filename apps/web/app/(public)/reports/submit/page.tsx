@@ -18,9 +18,15 @@ import {
   Paperclip,
   X,
   RefreshCw,
+  Shield,
+  Loader2,
 } from "lucide-react"
 
 export default function PublicReportSubmitPage() {
+  const [configLoading, setConfigLoading] = React.useState(true)
+  const [portalEnabled, setPortalEnabled] = React.useState(true)
+  const [unavailableNotice, setUnavailableNotice] = React.useState("")
+
   const [staffUid, setStaffUid] = React.useState("")
   const [workstation, setWorkstation] = React.useState("")
   const [email, setEmail] = React.useState("")
@@ -39,6 +45,27 @@ export default function PublicReportSubmitPage() {
     title: string
     email: string
   } | null>(null)
+
+  React.useEffect(() => {
+    async function checkConfig() {
+      try {
+        const res = await fetch("/api/public/config")
+        if (res.ok) {
+          const cfg = await res.json()
+          setPortalEnabled(cfg.public_reports_enabled !== false)
+          setUnavailableNotice(
+            cfg.public_reports_notice ||
+              "Staff Incident & Shift Report submission is currently unavailable or closed at the moment. Please contact your supervisor."
+          )
+        }
+      } catch (err) {
+        console.warn("Reports config check error:", err)
+      } finally {
+        setConfigLoading(false)
+      }
+    }
+    checkConfig()
+  }, [])
 
   // Optional auto-lookup when staff completes entering Staff UID
   const handleStaffBlur = async () => {
@@ -201,6 +228,60 @@ export default function PublicReportSubmitPage() {
               className="w-full sm:w-auto rounded-xl border rule bg-[var(--bg)] px-6 py-3 text-[var(--ink)] hover:border-[var(--brass)] transition-colors text-center"
             >
               Return to Homepage
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (configLoading) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="h-6 w-6 animate-spin text-[var(--brass)]" />
+          <span className="font-mono text-xs text-[var(--muted-custom)]">Verifying reporting portal availability...</span>
+        </div>
+      </div>
+    )
+  }
+
+  if (!portalEnabled) {
+    return (
+      <div className="max-w-xl mx-auto px-6 py-20">
+        <div className="rounded-xl border border-amber-500/30 bg-[var(--surface)] p-8 text-center space-y-6 shadow-xl">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-500">
+            <Shield className="h-8 w-8" />
+          </div>
+          <div>
+            <span className="rounded bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-500">
+              REPORTING PORTAL UNAVAILABLE
+            </span>
+            <h1 className="mt-3 font-display text-2xl sm:text-3xl font-bold text-[var(--ink)]">
+              Submissions Closed
+            </h1>
+            <p className="mt-3 text-sm text-[var(--muted-custom)] leading-relaxed">
+              {unavailableNotice ||
+                "Staff Incident & Shift Report submission is currently unavailable or closed at the moment. Please contact your supervisor."}
+            </p>
+          </div>
+
+          <div className="rounded-lg border rule bg-[var(--bg)] p-4 font-mono text-xs text-[var(--muted-custom)] text-left space-y-2">
+            <p className="font-semibold text-[var(--ink)] flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 text-amber-500" />
+              Administrative Notice
+            </p>
+            <p>
+              Staff incident reports and operational logs are temporarily closed for submission. For critical emergencies, reach out directly to the operations management desk.
+            </p>
+          </div>
+
+          <div className="flex justify-center gap-4">
+            <Link href="/" className="btn-brass px-6 py-2.5 rounded text-xs font-semibold">
+              Return to Home
+            </Link>
+            <Link href="/contact" className="btn-outline px-6 py-2.5 rounded text-xs font-semibold">
+              Contact Operations Desk
             </Link>
           </div>
         </div>
