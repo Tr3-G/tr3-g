@@ -23,8 +23,10 @@ import {
   MessageSquare,
   ShieldCheck,
   Send,
+  Download,
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
+import { exportToCSV } from "@/lib/csv-export"
 
 interface StaffReport {
   id: string
@@ -162,6 +164,45 @@ export default function AdminReportsPage() {
   const pendingCount = reports.filter((r) => r.status === "pending").length
   const approvedCount = reports.filter((r) => r.status === "approved").length
 
+  const handleDownloadCSV = () => {
+    const dataToExport = filteredReports.length > 0 ? filteredReports : reports
+    if (dataToExport.length === 0) return
+
+    const headers = [
+      "Report ID",
+      "Staff UID",
+      "Staff Name",
+      "Workstation",
+      "Email",
+      "Title / Subject",
+      "Report Details",
+      "Attachment URL",
+      "Status",
+      "Approved By",
+      "Approved At",
+      "Admin Notes",
+      "Submitted Date",
+    ]
+
+    const rows = dataToExport.map((r) => [
+      r.id,
+      r.staff_uid || "",
+      r.staff_name || "",
+      r.workstation || "",
+      r.email || "",
+      r.title || "",
+      r.body || "",
+      r.file_url || "",
+      r.status || "pending",
+      r.approved_by || "",
+      r.approved_at || "",
+      r.admin_notes || "",
+      r.created_at || "",
+    ])
+
+    exportToCSV(`tr3g-workforce-reports-${statusFilter}-${new Date().toISOString().slice(0, 10)}`, headers, rows)
+  }
+
   return (
     <div className="space-y-6">
       {/* Top Banner & Actions */}
@@ -176,6 +217,16 @@ export default function AdminReportsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleDownloadCSV}
+            disabled={reports.length === 0}
+            className="flex items-center gap-1.5 rounded border rule bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--ink)] transition-colors hover:border-[var(--brass)] hover:text-[var(--brass)] disabled:opacity-50"
+            title="Download workforce reports (CSV)"
+          >
+            <Download className="h-3.5 w-3.5 text-[var(--brass)]" />
+            <span>Download CSV</span>
+          </button>
           <Link
             href="/reports/submit"
             target="_blank"
@@ -267,6 +318,17 @@ export default function AdminReportsPage() {
               <option value="approved">Approved Only</option>
             </select>
           </div>
+
+          <button
+            type="button"
+            onClick={handleDownloadCSV}
+            disabled={filteredReports.length === 0}
+            title="Download CSV of current list"
+            className="flex items-center gap-1.5 rounded-md border rule bg-[var(--bg)] px-2.5 py-1.5 font-mono text-xs text-[var(--ink)] hover:text-[var(--brass)] hover:border-[var(--brass)] transition-colors disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5 text-[var(--brass)]" />
+            <span>Download CSV</span>
+          </button>
 
           <button
             onClick={fetchReports}

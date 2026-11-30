@@ -1,8 +1,9 @@
 "use client"
 
 import * as React from "react"
-import { Cpu, Plus, Edit2, Trash2, CheckCircle2, XCircle, ExternalLink, Link as LinkIcon } from "lucide-react"
+import { Cpu, Plus, Edit2, Trash2, CheckCircle2, XCircle, ExternalLink, Link as LinkIcon, Download } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
+import { exportToCSV } from "@/lib/csv-export"
 
 export default function AdminSolutionsPage() {
   const { canCreate, canUpdate, canDelete } = useAdminAuth()
@@ -146,6 +147,34 @@ export default function AdminSolutionsPage() {
     setShowAdd(true)
   }
 
+  const handleDownloadCSV = () => {
+    if (items.length === 0) return
+
+    const headers = [
+      "Solution ID",
+      "Title",
+      "Description",
+      "Ecosystem Status",
+      "Platform URL",
+      "Sort Order",
+      "Active",
+      "Created At",
+    ]
+
+    const rows = items.map((s) => [
+      s._id,
+      s.title || "",
+      s.description || "",
+      s.meta?.status || "ACTIVE",
+      s.meta?.link || s.meta?.url || "",
+      s.sort_order || 0,
+      s.active !== false ? "Active" : "Archived",
+      s.created_at || "",
+    ])
+
+    exportToCSV(`tr3g-solutions-${new Date().toISOString().slice(0, 10)}`, headers, rows)
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b rule pb-6">
@@ -156,26 +185,38 @@ export default function AdminSolutionsPage() {
             Manage deployed platforms, platform links/URLs, and toggle active deployment states.
           </p>
         </div>
-        {canCreate && (
+        <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() => {
-              setEditingItem(null)
-              setForm({
-                title: "",
-                description: "",
-                status: "ACTIVE",
-                link: "",
-                sort_order: items.length,
-                active: true,
-              })
-              setShowAdd(true)
-            }}
-            className="btn-brass inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold"
+            type="button"
+            onClick={handleDownloadCSV}
+            disabled={items.length === 0}
+            className="flex items-center gap-1.5 rounded border rule bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--ink)] transition-colors hover:border-[var(--brass)] hover:text-[var(--brass)] disabled:opacity-50"
+            title="Download solutions list (CSV)"
           >
-            <Plus className="h-4 w-4" />
-            <span>Add Solution</span>
+            <Download className="h-3.5 w-3.5 text-[var(--brass)]" />
+            <span>Download CSV</span>
           </button>
-        )}
+          {canCreate && (
+            <button
+              onClick={() => {
+                setEditingItem(null)
+                setForm({
+                  title: "",
+                  description: "",
+                  status: "ACTIVE",
+                  link: "",
+                  sort_order: items.length,
+                  active: true,
+                })
+                setShowAdd(true)
+              }}
+              className="btn-brass inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add Solution</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {error && (

@@ -9,8 +9,10 @@ import {
   Trash2,
   ExternalLink,
   ChevronRight,
+  Download,
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
+import { exportToCSV } from "@/lib/csv-export"
 
 export default function AdminApplicationsPage() {
   const { canUpdate, canDelete } = useAdminAuth()
@@ -95,6 +97,39 @@ export default function AdminApplicationsPage() {
     }
   }
 
+  const handleDownloadCSV = () => {
+    const dataToExport = filteredItems.length > 0 ? filteredItems : items
+    if (dataToExport.length === 0) return
+
+    const headers = [
+      "Application ID",
+      "Full Name",
+      "Target Role",
+      "Email",
+      "Phone",
+      "Status",
+      "Resume URL",
+      "Cover Letter",
+      "Admin Notes",
+      "Date Applied",
+    ]
+
+    const rows = dataToExport.map((app) => [
+      app._id,
+      app.full_name || "",
+      app.career_title || "General Application",
+      app.email || "",
+      app.phone || "",
+      app.status || "new",
+      app.resume_url || "",
+      app.cover_letter || "",
+      app.notes || "",
+      app.created_at || "",
+    ])
+
+    exportToCSV(`tr3g-applications-${statusFilter}-${new Date().toISOString().slice(0, 10)}`, headers, rows)
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b rule pb-6">
@@ -106,21 +141,34 @@ export default function AdminApplicationsPage() {
           </p>
         </div>
 
-        {/* Status Filter */}
-        <div className="flex items-center gap-2">
-          <Filter className="h-4 w-4 text-[var(--muted-custom)]" />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded border rule bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+        {/* Actions & Status Filter */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleDownloadCSV}
+            disabled={items.length === 0}
+            className="flex items-center gap-1.5 rounded border rule bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--ink)] transition-colors hover:border-[var(--brass)] hover:text-[var(--brass)] disabled:opacity-50"
+            title="Download applications (CSV)"
           >
-            <option value="all">All Statuses ({items.length})</option>
-            <option value="new">New</option>
-            <option value="reviewing">Reviewing</option>
-            <option value="shortlisted">Shortlisted</option>
-            <option value="rejected">Rejected</option>
-            <option value="hired">Hired</option>
-          </select>
+            <Download className="h-3.5 w-3.5 text-[var(--brass)]" />
+            <span>Download CSV</span>
+          </button>
+
+          <div className="flex items-center gap-2">
+            <Filter className="h-4 w-4 text-[var(--muted-custom)]" />
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="rounded border rule bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+            >
+              <option value="all">All Statuses ({items.length})</option>
+              <option value="new">New</option>
+              <option value="reviewing">Reviewing</option>
+              <option value="shortlisted">Shortlisted</option>
+              <option value="rejected">Rejected</option>
+              <option value="hired">Hired</option>
+            </select>
+          </div>
         </div>
       </div>
 

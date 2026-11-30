@@ -1,8 +1,9 @@
 "use client"
 
 import * as React from "react"
-import { MessageSquare, Trash2, Filter } from "lucide-react"
+import { MessageSquare, Trash2, Filter, Download } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
+import { exportToCSV } from "@/lib/csv-export"
 
 export default function AdminContactsPage() {
   const { canUpdate, canDelete } = useAdminAuth()
@@ -70,6 +71,39 @@ export default function AdminContactsPage() {
     return item.status === statusFilter
   })
 
+  const handleDownloadCSV = () => {
+    const dataToExport = filteredItems.length > 0 ? filteredItems : items
+    if (dataToExport.length === 0) return
+
+    const headers = [
+      "Contact ID",
+      "Sender Name",
+      "Organization",
+      "Email",
+      "Phone",
+      "Requested Service",
+      "Subject",
+      "Message",
+      "Status",
+      "Received Date",
+    ]
+
+    const rows = dataToExport.map((c) => [
+      c._id,
+      c.name || "",
+      c.organization || "",
+      c.email || "",
+      c.phone || "",
+      c.service || "",
+      c.subject || "",
+      c.message || "",
+      c.status || "new",
+      c.created_at || "",
+    ])
+
+    exportToCSV(`tr3g-contact-inquiries-${statusFilter}-${new Date().toISOString().slice(0, 10)}`, headers, rows)
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b rule pb-6">
@@ -81,20 +115,33 @@ export default function AdminContactsPage() {
           </p>
         </div>
 
-        {/* Filter */}
-        <div className="flex items-center gap-2">
-          <Filter className="h-4 w-4 text-[var(--muted-custom)]" />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded border rule bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+        {/* Filter & Actions */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleDownloadCSV}
+            disabled={items.length === 0}
+            className="flex items-center gap-1.5 rounded border rule bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--ink)] transition-colors hover:border-[var(--brass)] hover:text-[var(--brass)] disabled:opacity-50"
+            title="Download contact inquiries (CSV)"
           >
-            <option value="all">All Inquiries ({items.length})</option>
-            <option value="new">New</option>
-            <option value="read">Read</option>
-            <option value="replied">Replied</option>
-            <option value="archived">Archived</option>
-          </select>
+            <Download className="h-3.5 w-3.5 text-[var(--brass)]" />
+            <span>Download CSV</span>
+          </button>
+
+          <div className="flex items-center gap-2">
+            <Filter className="h-4 w-4 text-[var(--muted-custom)]" />
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="rounded border rule bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+            >
+              <option value="all">All Inquiries ({items.length})</option>
+              <option value="new">New</option>
+              <option value="read">Read</option>
+              <option value="replied">Replied</option>
+              <option value="archived">Archived</option>
+            </select>
+          </div>
         </div>
       </div>
 
