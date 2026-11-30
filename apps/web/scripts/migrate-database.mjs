@@ -279,6 +279,31 @@ async function runMigration() {
       updated_at timestamptz NOT NULL
     );
 
+    -- 13. System Global Configuration & Feature Toggles
+    CREATE TABLE IF NOT EXISTS system_config (
+      key text PRIMARY KEY,
+      value jsonb NOT NULL,
+      description text NOT NULL DEFAULT '',
+      updated_at timestamptz NOT NULL DEFAULT NOW(),
+      updated_by text NOT NULL DEFAULT ''
+    );
+
+    INSERT INTO system_config (key, value, description)
+    VALUES 
+      ('public_biodata_create_enabled', 'true'::jsonb, 'Toggle whether the public BioData enrollment intake form is open and accepting submissions'),
+      ('public_biodata_edit_enabled', 'true'::jsonb, 'Toggle whether the public BioData self-service editing portal is open and allowing updates'),
+      ('public_biodata_create_notice', '"Public BioData enrollment is currently unavailable or closed at the moment. Please contact the administrator."'::jsonb, 'Message displayed to visitors when public BioData intake is disabled'),
+      ('public_biodata_edit_notice', '"BioData self-service portal is currently unavailable at the moment. Please contact the administrator."'::jsonb, 'Message displayed to visitors when public BioData edit is disabled'),
+      ('public_recruitment_enabled', 'true'::jsonb, 'Toggle whether recruitment forms and talent applications are open and accepting submissions'),
+      ('public_recruitment_notice', '"Recruitment and open application submissions are currently unavailable or paused at the moment. Please check back later."'::jsonb, 'Message displayed to visitors when recruitment forms are disabled'),
+      ('public_careers_enabled', 'true'::jsonb, 'Toggle whether public careers portal and open positions register are active'),
+      ('public_careers_notice', '"Our careers portal is currently undergoing updates and not accepting open applications at the moment. Please check back soon."'::jsonb, 'Message displayed to visitors when careers portal is disabled'),
+      ('public_attendance_enabled', 'true'::jsonb, 'Toggle whether staff attendance kiosk terminal is open for clock-in/out'),
+      ('public_attendance_notice', '"Staff attendance clock-in and clock-out is currently unavailable or closed at the moment. Please contact your Operations supervisor."'::jsonb, 'Message displayed to visitors when attendance kiosk is disabled'),
+      ('public_reports_enabled', 'true'::jsonb, 'Toggle whether staff incident and shift report submission is open'),
+      ('public_reports_notice', '"Staff incident and handover report submission is currently unavailable at the moment. Please reach out to administrative dispatch directly."'::jsonb, 'Message displayed to visitors when reports submission is disabled')
+    ON CONFLICT (key) DO NOTHING;
+
     -- Schema Indexes
     CREATE INDEX IF NOT EXISTS content_type_active_sort_idx ON content(type, active, sort_order);
     CREATE INDEX IF NOT EXISTS applications_created_idx ON applications(created_at DESC);
