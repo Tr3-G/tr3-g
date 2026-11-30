@@ -16,8 +16,10 @@ import {
   AlertCircle,
   ExternalLink,
   Film,
+  Download,
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
+import { exportToCSV } from "@/lib/csv-export"
 
 interface GalleryMedia {
   _id: string
@@ -208,6 +210,38 @@ export default function AdminGalleryPage() {
     setShowModal(true)
   }
 
+  const handleDownloadCSV = () => {
+    if (items.length === 0) return
+
+    const headers = [
+      "Media ID",
+      "Title",
+      "Description",
+      "Media Type",
+      "Media URL",
+      "MIME Type",
+      "File Size (Bytes)",
+      "Is Public",
+      "Sort Order",
+      "Created At",
+    ]
+
+    const rows = items.map((m) => [
+      m._id,
+      m.title || "",
+      m.description || "",
+      m.media_type || "image",
+      m.media_url || "",
+      m.mime_type || "",
+      m.file_size || 0,
+      m.is_public !== false ? "Public" : "Hidden",
+      m.sort_order || 0,
+      m.created_at || "",
+    ])
+
+    exportToCSV(`tr3g-gallery-assets-${new Date().toISOString().slice(0, 10)}`, headers, rows)
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b rule pb-6">
@@ -219,15 +253,28 @@ export default function AdminGalleryPage() {
           </p>
         </div>
 
-        {canCreate && (
-          <Link
-            href="/admin/gallery/new"
-            className="btn-brass inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold"
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleDownloadCSV}
+            disabled={items.length === 0}
+            className="flex items-center gap-1.5 rounded border rule bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--ink)] transition-colors hover:border-[var(--brass)] hover:text-[var(--brass)] disabled:opacity-50"
+            title="Download media catalog (CSV)"
           >
-            <Plus className="h-4 w-4" />
-            <span>Upload Media</span>
-          </Link>
-        )}
+            <Download className="h-3.5 w-3.5 text-[var(--brass)]" />
+            <span>Download CSV</span>
+          </button>
+
+          {canCreate && (
+            <Link
+              href="/admin/gallery/new"
+              className="btn-brass inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Upload Media</span>
+            </Link>
+          )}
+        </div>
       </div>
 
       {error && (

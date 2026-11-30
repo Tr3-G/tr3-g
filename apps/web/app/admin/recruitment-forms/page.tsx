@@ -11,8 +11,10 @@ import {
   XCircle,
   HelpCircle,
   GripVertical,
+  Download,
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
+import { exportToCSV } from "@/lib/csv-export"
 
 interface FormField {
   id: string
@@ -197,6 +199,36 @@ export default function AdminRecruitmentFormsPage() {
     }
   }
 
+  const handleDownloadCSV = () => {
+    if (forms.length === 0) return
+
+    const headers = [
+      "Form ID",
+      "Form Code",
+      "Title",
+      "Category",
+      "Description",
+      "Field Count",
+      "Field Labels",
+      "Status",
+      "Created At",
+    ]
+
+    const rows = forms.map((f) => [
+      f._id,
+      f.code || "",
+      f.title || "",
+      f.category || "",
+      f.description || "",
+      f.fields ? f.fields.length : 0,
+      f.fields ? f.fields.map((fld) => `${fld.label} (${fld.type}${fld.required ? "*" : ""})`).join("; ") : "",
+      f.active ? "Active" : "Draft/Archived",
+      f.created_at || "",
+    ])
+
+    exportToCSV(`tr3g-recruitment-forms-${new Date().toISOString().slice(0, 10)}`, headers, rows)
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -208,15 +240,27 @@ export default function AdminRecruitmentFormsPage() {
             Create and configure distinct application forms with custom questions, requirements, and field schemas.
           </p>
         </div>
-        {canCreate && (
+        <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={startCreate}
-            className="btn-brass inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold"
+            type="button"
+            onClick={handleDownloadCSV}
+            disabled={forms.length === 0}
+            className="flex items-center gap-1.5 rounded border rule bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--ink)] transition-colors hover:border-[var(--brass)] hover:text-[var(--brass)] disabled:opacity-50"
+            title="Download recruitment forms (CSV)"
           >
-            <Plus className="h-4 w-4" />
-            <span>Create Recruitment Form</span>
+            <Download className="h-3.5 w-3.5 text-[var(--brass)]" />
+            <span>Download CSV</span>
           </button>
-        )}
+          {canCreate && (
+            <button
+              onClick={startCreate}
+              className="btn-brass inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Create Recruitment Form</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {error && (
