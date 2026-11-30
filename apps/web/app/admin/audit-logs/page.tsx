@@ -26,6 +26,7 @@ import {
   FileCheck,
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
+import { exportToCSV } from "@/lib/csv-export"
 
 interface AuditLogEntry {
   id: string
@@ -153,32 +154,24 @@ export default function AdminAuditLogsPage() {
       "Status",
       "Details",
       "IP Address",
+      "User Agent",
     ]
 
-    const rows = logs.map((l) => [
-      `"${l.id}"`,
-      `"${new Date(l.created_at).toISOString()}"`,
-      `"${l.actor_name}"`,
-      `"${l.actor_role}"`,
-      `"${l.action}"`,
-      `"${l.resource}"`,
-      `"${l.resource_id || ""}"`,
-      `"${l.status}"`,
-      `"${l.details.replace(/"/g, '""')}"`,
-      `"${l.ip_address || ""}"`,
+    const rows = logs.map((l: AuditLogEntry) => [
+      l.id,
+      l.created_at ? new Date(l.created_at).toISOString() : "",
+      l.actor_name || "",
+      l.actor_role || "",
+      l.action || "",
+      l.resource || "",
+      l.resource_id || "",
+      l.status || "",
+      l.details || "",
+      l.ip_address || "",
+      l.user_agent || "",
     ])
 
-    const csvContent =
-      "data:text/csv;charset=utf-8," +
-      [headers.join(","), ...rows.map((e) => e.join(","))].join("\n")
-
-    const encodedUri = encodeURI(csvContent)
-    const link = document.createElement("a")
-    link.setAttribute("href", encodedUri)
-    link.setAttribute("download", `tr3g-audit-logs-${new Date().toISOString().slice(0, 10)}.csv`)
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+    exportToCSV(`tr3g-audit-logs-${new Date().toISOString().slice(0, 10)}`, headers, rows)
   }
 
   const copyLogId = (id: string) => {

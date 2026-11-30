@@ -24,8 +24,10 @@ import {
   Loader2,
   Pencil,
   X,
+  Download,
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
+import { exportToCSV } from "@/lib/csv-export"
 
 interface BioDataRecord {
   id: string
@@ -40,9 +42,13 @@ interface BioDataRecord {
   gender?: string
   disability?: string
   passport?: string
+  passport_url?: string
+  signature_url?: string
   identification_nin?: string
   id_card_front?: string
+  id_card_front_url?: string
   id_card_back?: string
+  id_card_back_url?: string
   designation?: string
   company_email?: string
   department?: string
@@ -55,6 +61,18 @@ interface BioDataRecord {
   current_lga?: string
   current_address?: string
   country?: string
+  highest_education_level?: string
+  school_name?: string
+  education_state?: string
+  education_lga?: string
+  education_address?: string
+  years_spent?: string
+  bank_name?: string
+  bank_code?: string
+  account_number?: string
+  account_name?: string
+  guarantor_1?: any
+  guarantor_2?: any
   staff_uid: string
   created_at: string
 }
@@ -306,6 +324,119 @@ export default function AdminBioDataListPage() {
   const idCardsIssuedCount = items.filter((i) => i.idcard).length
   const pendingIdCards = totalCount - idCardsIssuedCount
 
+  const handleDownloadCSV = () => {
+    const dataToExport = filteredItems.length > 0 ? filteredItems : items
+    if (dataToExport.length === 0) return
+
+    const headers = [
+      "Staff UID",
+      "First Name",
+      "Last Name",
+      "Other Name",
+      "Email",
+      "Company Email",
+      "Phone Number",
+      "Alternate Phone",
+      "Designation",
+      "Department",
+      "Workstation",
+      "Smart ID Issued",
+      "Marital Status",
+      "Date of Birth",
+      "Gender",
+      "Disability",
+      "NIN",
+      "State of Origin",
+      "LGA of Origin",
+      "Current State",
+      "Current LGA",
+      "Current Residence Address",
+      "Country",
+      "Highest Education",
+      "School Name",
+      "Education State",
+      "Education LGA",
+      "Education Address",
+      "Years Spent",
+      "Bank Name",
+      "Bank Code",
+      "Account Number",
+      "Account Name",
+      "Guarantor 1 Name",
+      "Guarantor 1 Phone",
+      "Guarantor 1 Email",
+      "Guarantor 1 Relationship",
+      "Guarantor 1 Organization",
+      "Guarantor 1 Address",
+      "Guarantor 2 Name",
+      "Guarantor 2 Phone",
+      "Guarantor 2 Email",
+      "Guarantor 2 Relationship",
+      "Guarantor 2 Organization",
+      "Guarantor 2 Address",
+      "Passport URL",
+      "ID Front URL",
+      "ID Back URL",
+      "Signature URL",
+      "Enrolled Date",
+    ]
+
+    const rows = dataToExport.map((item) => [
+      item.staff_uid || "",
+      item.first_name || "",
+      item.last_name || "",
+      item.other_name || "",
+      item.email || "",
+      item.company_email || "",
+      item.phone_number || "",
+      item.phone_number_2 || "",
+      item.designation || "",
+      item.department || "",
+      item.workstation || "",
+      item.idcard ? "Issued" : "Pending",
+      item.marital_status || "",
+      item.date_of_birth || "",
+      item.gender || "",
+      item.disability || "",
+      item.identification_nin || "",
+      item.state_of_origin || "",
+      item.lga_of_origin || "",
+      item.current_state || "",
+      item.current_lga || "",
+      item.current_address || "",
+      item.country || "",
+      item.highest_education_level || "",
+      item.school_name || "",
+      item.education_state || "",
+      item.education_lga || "",
+      item.education_address || "",
+      item.years_spent || "",
+      item.bank_name || "",
+      item.bank_code || "",
+      item.account_number || "",
+      item.account_name || "",
+      item.guarantor_1?.full_name || `${item.guarantor_1?.first_name || ""} ${item.guarantor_1?.last_name || ""}`.trim(),
+      item.guarantor_1?.phone || "",
+      item.guarantor_1?.email || "",
+      item.guarantor_1?.relationship || "",
+      item.guarantor_1?.organization || "",
+      item.guarantor_1?.address || "",
+      item.guarantor_2?.full_name || `${item.guarantor_2?.first_name || ""} ${item.guarantor_2?.last_name || ""}`.trim(),
+      item.guarantor_2?.phone || "",
+      item.guarantor_2?.email || "",
+      item.guarantor_2?.relationship || "",
+      item.guarantor_2?.organization || "",
+      item.guarantor_2?.address || "",
+      item.passport_url || item.passport || "",
+      item.id_card_front_url || item.id_card_front || "",
+      item.id_card_back_url || item.id_card_back || "",
+      item.signature_url || "",
+      item.created_at || "",
+    ])
+
+    exportToCSV(`tr3g-biodata-records-${new Date().toISOString().slice(0, 10)}`, headers, rows)
+  }
+
   return (
     <div className="space-y-6">
       {/* Top Banner & Actions */}
@@ -320,6 +451,17 @@ export default function AdminBioDataListPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleDownloadCSV}
+            disabled={items.length === 0}
+            className="flex items-center gap-1.5 rounded border rule bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--ink)] transition-colors hover:border-[var(--brass)] hover:text-[var(--brass)] disabled:opacity-50"
+            title="Download complete personnel biodata records (CSV)"
+          >
+            <Download className="h-3.5 w-3.5 text-[var(--brass)]" />
+            <span>Download CSV</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setConfirmGeneralModal(true)}
@@ -473,6 +615,17 @@ export default function AdminBioDataListPage() {
               <option value="pending">Pending Only</option>
             </select>
           </div>
+
+          <button
+            type="button"
+            onClick={handleDownloadCSV}
+            disabled={filteredItems.length === 0}
+            title="Download CSV of current list"
+            className="flex items-center gap-1.5 rounded-md border rule bg-[var(--bg)] px-2.5 py-1.5 font-mono text-xs text-[var(--ink)] hover:text-[var(--brass)] hover:border-[var(--brass)] transition-colors disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5 text-[var(--brass)]" />
+            <span>Download CSV</span>
+          </button>
 
           <button
             onClick={loadData}

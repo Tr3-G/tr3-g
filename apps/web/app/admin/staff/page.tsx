@@ -11,8 +11,10 @@ import {
   XCircle,
   Key,
   ShieldAlert,
+  Download,
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
+import { exportToCSV } from "@/lib/csv-export"
 
 interface StaffItem {
   _id: string
@@ -196,6 +198,40 @@ export default function AdminStaffPage() {
     })
   }
 
+  const handleDownloadCSV = () => {
+    if (staffList.length === 0) return
+
+    const headers = [
+      "ID",
+      "Full Name",
+      "Username",
+      "Email",
+      "Role",
+      "Active Status",
+      "Can Create",
+      "Can Read",
+      "Can Update",
+      "Can Delete",
+      "Created At",
+    ]
+
+    const rows = staffList.map((s) => [
+      s._id,
+      s.full_name || "",
+      s.username || "",
+      s.email || "",
+      s.role || "",
+      s.active ? "Active" : "Inactive",
+      s.permissions?.create ? "Yes" : "No",
+      s.permissions?.read ? "Yes" : "No",
+      s.permissions?.update ? "Yes" : "No",
+      s.permissions?.delete ? "Yes" : "No",
+      s.created_at || "",
+    ])
+
+    exportToCSV(`tr3g-staff-accounts-${new Date().toISOString().slice(0, 10)}`, headers, rows)
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -211,15 +247,27 @@ export default function AdminStaffPage() {
             Create staff accounts, configure logins, and assign granular permissions (Create, Read, Update, Delete) protected by Argon2.
           </p>
         </div>
-        {canCreate && (
-          <Link
-            href="/admin/staff/new"
-            className="btn-brass inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold"
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleDownloadCSV}
+            disabled={staffList.length === 0}
+            className="flex items-center gap-1.5 rounded border rule bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--ink)] transition-colors hover:border-[var(--brass)] hover:text-[var(--brass)] disabled:opacity-50"
+            title="Download staff accounts list (CSV)"
           >
-            <UserPlus className="h-4 w-4" />
-            <span>Add Staff Member</span>
-          </Link>
-        )}
+            <Download className="h-3.5 w-3.5 text-[var(--brass)]" />
+            <span>Download CSV</span>
+          </button>
+          {canCreate && (
+            <Link
+              href="/admin/staff/new"
+              className="btn-brass inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold"
+            >
+              <UserPlus className="h-4 w-4" />
+              <span>Add Staff Member</span>
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* Notifications */}

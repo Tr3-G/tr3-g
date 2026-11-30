@@ -20,6 +20,7 @@ import {
   Download,
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
+import { exportToCSV } from "@/lib/csv-export"
 
 interface AttendanceRecord {
   id: string
@@ -117,43 +118,42 @@ export default function AdminAttendancePage() {
 
   // Export CSV
   const handleExportCSV = () => {
-    if (filteredLogs.length === 0) return
+    const dataToExport = filteredLogs.length > 0 ? filteredLogs : logs
+    if (dataToExport.length === 0) return
 
     const headers = [
+      "Record ID",
       "Staff UID",
       "Staff Name",
       "Designation",
       "Department",
+      "Workstation",
       "Date",
       "Check-In Time",
       "Check-Out Time",
       "Duration (Minutes)",
       "Status",
+      "Notes",
+      "Created At",
     ]
 
-    const rows = filteredLogs.map((l) => [
-      `"${l.staff_uid}"`,
-      `"${l.staff_name}"`,
-      `"${l.designation}"`,
-      `"${l.department}"`,
-      `"${l.date}"`,
-      `"${l.check_in_time ? new Date(l.check_in_time).toISOString() : ""}"`,
-      `"${l.check_out_time ? new Date(l.check_out_time).toISOString() : ""}"`,
+    const rows = dataToExport.map((l) => [
+      l.id || "",
+      l.staff_uid || "",
+      l.staff_name || "",
+      l.designation || "",
+      l.department || "",
+      l.workstation || "",
+      l.date || "",
+      l.check_in_time ? new Date(l.check_in_time).toISOString() : "",
+      l.check_out_time ? new Date(l.check_out_time).toISOString() : "",
       l.duration_minutes || 0,
-      `"${l.check_out_time ? "Completed" : "Checked In"}"`,
+      l.check_out_time ? "Completed" : (l.status || "Checked In"),
+      l.notes || "",
+      l.created_at || "",
     ])
 
-    const csvContent =
-      "data:text/csv;charset=utf-8," +
-      [headers.join(","), ...rows.map((e) => e.join(","))].join("\n")
-
-    const encodedUri = encodeURI(csvContent)
-    const link = document.createElement("a")
-    link.setAttribute("href", encodedUri)
-    link.setAttribute("download", `attendance-logs-${selectedDate || "records"}.csv`)
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+    exportToCSV(`tr3g-attendance-logs-${selectedDate || "records"}-${new Date().toISOString().slice(0, 10)}`, headers, rows)
   }
 
   // Departments
