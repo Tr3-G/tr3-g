@@ -27,6 +27,7 @@ import {
   Sun,
   Moon,
   Globe,
+  Sliders,
 } from "lucide-react"
 import { AdminAuthProvider, useAdminAuth } from "@/hooks/use-admin-auth"
 import { useTheme } from "next-themes"
@@ -49,6 +50,7 @@ const navItems = [
   { href: "/admin/staff", label: "Staff Management", icon: ShieldCheck },
   { href: "/admin/audit-logs", label: "Audit Logs", icon: ShieldAlert },
   { href: "/admin/sitemap", label: "Sitemap & Robots", icon: Globe },
+  { href: "/admin/config", label: "System Config", icon: Sliders },
 ]
 
 function AdminShell({ children }: { children: React.ReactNode }) {

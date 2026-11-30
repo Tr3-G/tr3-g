@@ -28,6 +28,10 @@ import { NIGERIAN_BANKS } from "@/lib/nigeria-banks"
 import { compressImage, uploadPublicFile } from "@/lib/client-compress"
 
 export default function PublicBioDataCreatePage() {
+  const [configLoading, setConfigLoading] = React.useState(true)
+  const [portalEnabled, setPortalEnabled] = React.useState(true)
+  const [unavailableNotice, setUnavailableNotice] = React.useState("")
+
   const [submitting, setSubmitting] = React.useState(false)
   const [statusMessage, setStatusMessage] = React.useState("")
   const [error, setError] = React.useState("")
@@ -35,6 +39,27 @@ export default function PublicBioDataCreatePage() {
   const [resendingEmail, setResendingEmail] = React.useState(false)
   const [resendStatus, setResendStatus] = React.useState<string | null>(null)
   const [copiedLink, setCopiedLink] = React.useState(false)
+
+  React.useEffect(() => {
+    async function checkStatus() {
+      try {
+        const res = await fetch("/api/public/config")
+        if (res.ok) {
+          const cfg = await res.json()
+          setPortalEnabled(cfg.public_biodata_create_enabled !== false)
+          setUnavailableNotice(
+            cfg.public_biodata_create_notice ||
+              "Public BioData enrollment is currently unavailable or closed at the moment. Please contact the administrator."
+          )
+        }
+      } catch (err) {
+        console.warn("Config check error:", err)
+      } finally {
+        setConfigLoading(false)
+      }
+    }
+    checkStatus()
+  }, [])
 
   // Personal
   const [firstName, setFirstName] = React.useState("")
@@ -362,6 +387,66 @@ export default function PublicBioDataCreatePage() {
           <div className="flex justify-center gap-4">
             <Link href="/" className="btn-brass px-6 py-2.5 rounded text-xs font-semibold">
               Return to Home
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (configLoading) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="h-6 w-6 animate-spin text-[var(--brass)]" />
+          <span className="font-mono text-xs text-[var(--muted-custom)]">Verifying intake portal availability...</span>
+        </div>
+      </div>
+    )
+  }
+
+  if (!portalEnabled) {
+    return (
+      <div className="max-w-2xl mx-auto px-6 py-20">
+        <div className="rounded-xl border border-amber-500/30 bg-[var(--surface)] p-8 text-center space-y-6 shadow-xl">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-500">
+            <Shield className="h-8 w-8" />
+          </div>
+          <div>
+            <span className="rounded bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-500">
+              PORTAL CURRENTLY UNAVAILABLE
+            </span>
+            <h1 className="mt-3 font-display text-2xl sm:text-3xl font-bold text-[var(--ink)]">
+              BioData Enrollment Closed
+            </h1>
+            <p className="mt-3 text-sm text-[var(--muted-custom)] leading-relaxed">
+              {unavailableNotice ||
+                "Public BioData enrollment is currently unavailable or closed at the moment. Please contact the administrator."}
+            </p>
+          </div>
+
+          <div className="rounded-lg border rule bg-[var(--bg)] p-4 font-mono text-xs text-[var(--muted-custom)] text-left space-y-2">
+            <p className="font-semibold text-[var(--ink)] flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 text-amber-500" />
+              Administrative Notice
+            </p>
+            <p>
+              If you have been directed by Tr3-G Operations to submit your credentials, please get in touch with your hiring officer or administrator to have intake reopened.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
+            <Link
+              href="/"
+              className="rounded-md border rule bg-[var(--surface-2)] px-5 py-2.5 font-mono text-xs text-[var(--ink)] hover:border-[var(--brass)] transition-colors"
+            >
+              Return to Homepage
+            </Link>
+            <Link
+              href="/contact"
+              className="btn-brass px-5 py-2.5 rounded-md font-mono text-xs font-semibold"
+            >
+              Contact Support
             </Link>
           </div>
         </div>
