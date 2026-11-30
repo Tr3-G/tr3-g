@@ -27,7 +27,8 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Authentication required" }, { status: 401 })
   }
 
-  if (user.role !== "admin" && !user.permissions?.update) {
+  const isAdmin = user.role === "admin" || (user.role as string) === "superadmin"
+  if (!isAdmin && !user.permissions?.update) {
     return NextResponse.json(
       { error: "Access denied. Admin update permissions required." },
       { status: 403 }

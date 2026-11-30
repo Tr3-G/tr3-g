@@ -67,6 +67,18 @@ export default function AdminConfigPage() {
       "Staff incident and handover report submission is currently unavailable at the moment. Please reach out to administrative dispatch directly.",
   })
 
+  const toBool = (val: any) => val === true || val === "true"
+  const cleanStr = (val: any, fallback: string) => {
+    if (typeof val !== "string" || !val) return fallback
+    let s = val.trim()
+    if (s.startsWith('"') && s.endsWith('"')) {
+      try {
+        s = JSON.parse(s)
+      } catch {}
+    }
+    return s || fallback
+  }
+
   const loadConfig = async () => {
     try {
       setLoading(true)
@@ -78,30 +90,36 @@ export default function AdminConfigPage() {
       }
       const data = await res.json()
       setConfig({
-        public_biodata_create_enabled: data.public_biodata_create_enabled !== false,
-        public_biodata_edit_enabled: data.public_biodata_edit_enabled !== false,
-        public_biodata_create_notice:
-          data.public_biodata_create_notice ||
-          "Public BioData enrollment is currently unavailable or closed at the moment. Please contact the administrator.",
-        public_biodata_edit_notice:
-          data.public_biodata_edit_notice ||
-          "BioData self-service portal is currently unavailable at the moment. Please contact the administrator.",
-        public_recruitment_enabled: data.public_recruitment_enabled !== false,
-        public_recruitment_notice:
-          data.public_recruitment_notice ||
-          "Recruitment and open application submissions are currently unavailable or paused at the moment. Please check back later.",
-        public_careers_enabled: data.public_careers_enabled !== false,
-        public_careers_notice:
-          data.public_careers_notice ||
-          "Our careers portal is currently undergoing updates and not accepting open applications at the moment. Please check back soon.",
-        public_attendance_enabled: data.public_attendance_enabled !== false,
-        public_attendance_notice:
-          data.public_attendance_notice ||
-          "Staff attendance clock-in and clock-out is currently unavailable or closed at the moment. Please contact your Operations supervisor.",
-        public_reports_enabled: data.public_reports_enabled !== false,
-        public_reports_notice:
-          data.public_reports_notice ||
-          "Staff incident and handover report submission is currently unavailable at the moment. Please reach out to administrative dispatch directly.",
+        public_biodata_create_enabled: toBool(data.public_biodata_create_enabled),
+        public_biodata_edit_enabled: toBool(data.public_biodata_edit_enabled),
+        public_biodata_create_notice: cleanStr(
+          data.public_biodata_create_notice,
+          "Public BioData enrollment is currently unavailable or closed at the moment. Please contact the administrator."
+        ),
+        public_biodata_edit_notice: cleanStr(
+          data.public_biodata_edit_notice,
+          "BioData self-service portal is currently unavailable at the moment. Please contact the administrator."
+        ),
+        public_recruitment_enabled: toBool(data.public_recruitment_enabled),
+        public_recruitment_notice: cleanStr(
+          data.public_recruitment_notice,
+          "Recruitment and open application submissions are currently unavailable or paused at the moment. Please check back later."
+        ),
+        public_careers_enabled: toBool(data.public_careers_enabled),
+        public_careers_notice: cleanStr(
+          data.public_careers_notice,
+          "Our careers portal is currently undergoing updates and not accepting open applications at the moment. Please check back soon."
+        ),
+        public_attendance_enabled: toBool(data.public_attendance_enabled),
+        public_attendance_notice: cleanStr(
+          data.public_attendance_notice,
+          "Staff attendance clock-in and clock-out is currently unavailable or closed at the moment. Please contact your Operations supervisor."
+        ),
+        public_reports_enabled: toBool(data.public_reports_enabled),
+        public_reports_notice: cleanStr(
+          data.public_reports_notice,
+          "Staff incident and handover report submission is currently unavailable at the moment. Please reach out to administrative dispatch directly."
+        ),
       })
     } catch (err: any) {
       setError(err.message || "Failed to load settings")
@@ -114,7 +132,7 @@ export default function AdminConfigPage() {
     loadConfig()
   }, [])
 
-  const handleSave = async (e?: React.FormEvent) => {
+  const handleSave = async (e?: React.FormEvent, customPayload?: Partial<ConfigState>) => {
     if (e) e.preventDefault()
     if (!canUpdate) {
       setError("You do not have administrative permission to update system configuration.")
@@ -126,10 +144,11 @@ export default function AdminConfigPage() {
       setError("")
       setSuccess("")
 
+      const payload = customPayload || config
       const res = await fetch("/api/admin/config", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(config),
+        body: JSON.stringify(payload),
       })
 
       const data = await res.json()
@@ -137,8 +156,8 @@ export default function AdminConfigPage() {
         throw new Error(data.error || "Failed to update configuration")
       }
 
-      setSuccess("System configuration and portal toggles saved successfully.")
-      setTimeout(() => setSuccess(""), 4500)
+      setSuccess("System configuration updated successfully.")
+      setTimeout(() => setSuccess(""), 4000)
     } catch (err: any) {
       setError(err.message || "Failed to save configuration")
     } finally {
@@ -146,11 +165,35 @@ export default function AdminConfigPage() {
     }
   }
 
-  const toggleKey = (key: keyof ConfigState) => {
-    setConfig((prev) => ({
-      ...prev,
-      [key]: !prev[key],
-    }))
+  const toggleKey = async (key: keyof ConfigState) => {
+    const nextVal = !config[key]
+    const nextConfig = {
+      ...config,
+      [key]: nextVal,
+    }
+    setConfig(nextConfig)
+
+    // Automatically persist switch toggle immediately
+    try {
+      setSaving(true)
+      const res = await fetch("/api/admin/config", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [key]: nextVal }),
+      })
+      if (!res.ok) {
+        const d = await res.json()
+        throw new Error(d.error || "Failed to persist setting")
+      }
+      setSuccess("Toggle updated successfully.")
+      setTimeout(() => setSuccess(""), 3000)
+    } catch (err: any) {
+      setError(err.message || "Failed to persist setting")
+      // Revert if error
+      setConfig((prev) => ({ ...prev, [key]: !nextVal }))
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (

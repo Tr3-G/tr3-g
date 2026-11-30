@@ -48,7 +48,8 @@ function BioDataEditContent() {
         const res = await fetch("/api/public/config")
         if (res.ok) {
           const cfg = await res.json()
-          setEditPortalEnabled(cfg.public_biodata_edit_enabled !== false)
+          const isEnabled = cfg.public_biodata_edit_enabled === true || cfg.public_biodata_edit_enabled === "true"
+          setEditPortalEnabled(isEnabled)
           setUnavailableNotice(
             cfg.public_biodata_edit_notice ||
               "BioData self-service portal is currently unavailable at the moment. Please contact the administrator."

@@ -86,7 +86,7 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  const isAdmin = user?.role === "admin"
+  const isAdmin = user?.role === "admin" || (user?.role as string) === "superadmin"
   const canCreate = isAdmin || Boolean(user?.permissions?.create)
   const canRead = isAdmin || user?.permissions?.read !== false
   const canUpdate = isAdmin || Boolean(user?.permissions?.update)
