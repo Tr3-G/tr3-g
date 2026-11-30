@@ -549,6 +549,20 @@ async function ensureSchema() {
         CREATE INDEX IF NOT EXISTS contacts_created_idx ON contacts(created_at DESC);
         CREATE INDEX IF NOT EXISTS forms_created_idx ON recruitment_forms(created_at DESC);
         CREATE INDEX IF NOT EXISTS gallery_created_idx ON gallery(created_at DESC);
+        CREATE TABLE IF NOT EXISTS system_config (
+          key text PRIMARY KEY,
+          value jsonb NOT NULL,
+          description text NOT NULL DEFAULT '',
+          updated_at timestamptz NOT NULL DEFAULT NOW(),
+          updated_by text NOT NULL DEFAULT ''
+        );
+        INSERT INTO system_config (key, value, description)
+        VALUES 
+          ('public_biodata_create_enabled', 'true'::jsonb, 'Toggle whether the public BioData enrollment intake form is open and accepting submissions'),
+          ('public_biodata_edit_enabled', 'true'::jsonb, 'Toggle whether the public BioData self-service editing portal is open and allowing updates'),
+          ('public_biodata_create_notice', '"Public BioData enrollment is currently unavailable or closed at the moment. Please contact the administrator."'::jsonb, 'Message displayed to visitors when public BioData intake is disabled'),
+          ('public_biodata_edit_notice', '"BioData self-service portal is currently unavailable at the moment. Please contact the administrator."'::jsonb, 'Message displayed to visitors when public BioData edit is disabled')
+        ON CONFLICT (key) DO NOTHING;
       `)
     })()
   }
@@ -1956,6 +1970,62 @@ export async function clearAuditLogs(): Promise<boolean> {
   await ready()
   await sql`DELETE FROM audit_logs`
   return true
+}
+
+export interface SystemConfigItem {
+  key: string
+  value: any
+  description: string
+  updated_at: string
+  updated_by: string
+}
+
+export async function getSystemConfig<T = any>(key: string, defaultValue: T): Promise<T> {
+  await ready()
+  try {
+    const rows = await sql`SELECT value FROM system_config WHERE key = ${key} LIMIT 1`
+    const first = rows[0]
+    if (!first) return defaultValue
+    return first.value as T
+  } catch (err) {
+    console.warn(`Failed to fetch system_config for key "${key}":`, err)
+    return defaultValue
+  }
+}
+
+export async function getAllSystemConfigs(): Promise<Record<string, any>> {
+  await ready()
+  try {
+    const rows = await sql`SELECT key, value, description, updated_at, updated_by FROM system_config ORDER BY key ASC`
+    const configs: Record<string, any> = {}
+    for (const r of rows) {
+      configs[r.key] = r.value
+    }
+    return configs
+  } catch (err) {
+    console.warn("Failed to fetch all system_config records:", err)
+    return {
+      public_biodata_create_enabled: true,
+      public_biodata_edit_enabled: true,
+      public_biodata_create_notice: "Public BioData enrollment is currently unavailable or closed at the moment. Please contact the administrator.",
+      public_biodata_edit_notice: "BioData self-service portal is currently unavailable at the moment. Please contact the administrator.",
+    }
+  }
+}
+
+export async function setSystemConfig(key: string, value: any, description = "", updatedBy = ""): Promise<void> {
+  await ready()
+  const now = new Date().toISOString()
+  const jsonValue = JSON.stringify(value)
+  await sql`
+    INSERT INTO system_config (key, value, description, updated_at, updated_by)
+    VALUES (${key}, ${jsonValue}::jsonb, ${description}, ${now}, ${updatedBy})
+    ON CONFLICT (key) DO UPDATE SET
+      value = EXCLUDED.value,
+      description = CASE WHEN EXCLUDED.description <> '' THEN EXCLUDED.description ELSE system_config.description END,
+      updated_at = EXCLUDED.updated_at,
+      updated_by = EXCLUDED.updated_by
+  `
 }
 
 export default { ready }
