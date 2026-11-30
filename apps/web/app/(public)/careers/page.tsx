@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ArrowUpRight, GraduationCap, CheckCircle2, Upload, AlertCircle, Sparkles, FileText } from "lucide-react"
+import { ArrowUpRight, GraduationCap, CheckCircle2, Upload, AlertCircle, Sparkles, FileText, Shield, Loader2 } from "lucide-react"
 
 interface FormField {
   id: string
@@ -34,6 +34,12 @@ export default function CareersPage() {
   const [submitting, setSubmitting] = React.useState(false)
   const [formStatus, setFormStatus] = React.useState<{ type: "success" | "error"; message: string } | null>(null)
 
+  // System Configuration Gating
+  const [portalEnabled, setPortalEnabled] = React.useState(true)
+  const [recruitmentEnabled, setRecruitmentEnabled] = React.useState(true)
+  const [unavailableNotice, setUnavailableNotice] = React.useState("")
+  const [recruitmentNotice, setRecruitmentNotice] = React.useState("")
+
   const [form, setForm] = React.useState({
     fullName: "",
     email: "",
@@ -47,10 +53,25 @@ export default function CareersPage() {
   React.useEffect(() => {
     async function fetchData() {
       try {
-        const [careersRes, formsRes] = await Promise.all([
+        const [careersRes, formsRes, configRes] = await Promise.all([
           fetch("/api/public/content/career"),
           fetch("/api/public/forms"),
+          fetch("/api/public/config").catch(() => null),
         ])
+
+        if (configRes && configRes.ok) {
+          const cfg = await configRes.json()
+          setPortalEnabled(cfg.public_careers_enabled !== false)
+          setRecruitmentEnabled(cfg.public_recruitment_enabled !== false)
+          setUnavailableNotice(
+            cfg.public_careers_notice ||
+              "Careers portal and talent acquisition are currently closed or under maintenance. Please check back later."
+          )
+          setRecruitmentNotice(
+            cfg.public_recruitment_notice ||
+              "Application ingestion and recruitment forms are temporarily paused at this time."
+          )
+        }
 
         if (careersRes.ok) {
           const careersData = await careersRes.json()
@@ -157,6 +178,49 @@ export default function CareersPage() {
     }
   }
 
+  if (!loading && !portalEnabled) {
+    return (
+      <div className="max-w-3xl mx-auto px-6 py-24">
+        <div className="rounded-xl border border-amber-500/30 bg-[var(--surface)] p-8 sm:p-12 text-center space-y-6 shadow-xl">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-500">
+            <Shield className="h-8 w-8" />
+          </div>
+          <div>
+            <span className="rounded bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-500">
+              CAREERS PORTAL CURRENTLY UNAVAILABLE
+            </span>
+            <h1 className="mt-4 font-display text-2xl sm:text-3xl font-bold text-[var(--ink)]">
+              Talent Acquisition Closed
+            </h1>
+            <p className="mt-3 text-sm text-[var(--muted-custom)] leading-relaxed max-w-xl mx-auto">
+              {unavailableNotice ||
+                "Careers portal and talent acquisition are currently closed or under maintenance. Please check back later."}
+            </p>
+          </div>
+
+          <div className="rounded-lg border rule bg-[var(--bg)] p-4 font-mono text-xs text-[var(--muted-custom)] text-left space-y-2 max-w-lg mx-auto">
+            <p className="font-semibold text-[var(--ink)] flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 text-amber-500" />
+              Administrative Notice
+            </p>
+            <p>
+              Open positions and job application ingestion have been paused by system administrators. If you have an urgent inquiry regarding a prior application, please contact our HR operations desk.
+            </p>
+          </div>
+
+          <div className="pt-2 flex justify-center gap-4">
+            <Link href="/" className="btn-brass px-6 py-2.5 rounded text-xs font-semibold">
+              Return to Home
+            </Link>
+            <Link href="/contact" className="btn-outline px-6 py-2.5 rounded text-xs font-semibold">
+              Contact Operations Desk
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div>
       {/* Hero */}
@@ -255,7 +319,21 @@ export default function CareersPage() {
             </p>
           </div>
 
-          {/* Form / Track Selection Selector */}
+          {!recruitmentEnabled ? (
+            <div className="rounded-xl border border-amber-500/30 bg-[var(--surface)] p-8 text-center space-y-4 shadow-md">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-500/10 text-amber-500">
+                <AlertCircle className="h-6 w-6" />
+              </div>
+              <h3 className="font-display text-xl font-bold text-[var(--ink)]">
+                Recruitment Intake Paused
+              </h3>
+              <p className="text-sm text-[var(--muted-custom)] max-w-md mx-auto">
+                {recruitmentNotice || "Application ingestion and recruitment forms are temporarily paused at this time."}
+              </p>
+            </div>
+          ) : (
+            <>
+              {/* Form / Track Selection Selector */}
           {loading ? (
             <div className="mb-8 rounded-lg border rule bg-[var(--surface-2)] p-4 space-y-3">
               <div className="h-4 w-48 rounded bg-[var(--brass)]/20 animate-pulse" />
@@ -570,6 +648,8 @@ export default function CareersPage() {
               )}
             </button>
           </form>
+          </>
+          )}
         </div>
       </section>
     </div>

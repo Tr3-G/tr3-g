@@ -6,7 +6,20 @@ export const revalidate = 0
 
 export async function GET() {
   try {
-    const [createEnabled, editEnabled, createNotice, editNotice] = await Promise.all([
+    const [
+      createEnabled,
+      editEnabled,
+      createNotice,
+      editNotice,
+      recruitmentEnabled,
+      recruitmentNotice,
+      careersEnabled,
+      careersNotice,
+      attendanceEnabled,
+      attendanceNotice,
+      reportsEnabled,
+      reportsNotice,
+    ] = await Promise.all([
       getSystemConfig<boolean>("public_biodata_create_enabled", true),
       getSystemConfig<boolean>("public_biodata_edit_enabled", true),
       getSystemConfig<string>(
@@ -17,6 +30,26 @@ export async function GET() {
         "public_biodata_edit_notice",
         "BioData self-service portal is currently unavailable at the moment. Please contact the administrator."
       ),
+      getSystemConfig<boolean>("public_recruitment_enabled", true),
+      getSystemConfig<string>(
+        "public_recruitment_notice",
+        "Recruitment and open application submissions are currently unavailable or paused at the moment. Please check back later."
+      ),
+      getSystemConfig<boolean>("public_careers_enabled", true),
+      getSystemConfig<string>(
+        "public_careers_notice",
+        "Our careers portal is currently undergoing updates and not accepting open applications at the moment. Please check back soon."
+      ),
+      getSystemConfig<boolean>("public_attendance_enabled", true),
+      getSystemConfig<string>(
+        "public_attendance_notice",
+        "Staff attendance clock-in and clock-out is currently unavailable or closed at the moment. Please contact your Operations supervisor."
+      ),
+      getSystemConfig<boolean>("public_reports_enabled", true),
+      getSystemConfig<string>(
+        "public_reports_notice",
+        "Staff incident and handover report submission is currently unavailable at the moment. Please reach out to administrative dispatch directly."
+      ),
     ])
 
     return NextResponse.json({
@@ -24,6 +57,14 @@ export async function GET() {
       public_biodata_edit_enabled: Boolean(editEnabled),
       public_biodata_create_notice: createNotice,
       public_biodata_edit_notice: editNotice,
+      public_recruitment_enabled: Boolean(recruitmentEnabled),
+      public_recruitment_notice: recruitmentNotice,
+      public_careers_enabled: Boolean(careersEnabled),
+      public_careers_notice: careersNotice,
+      public_attendance_enabled: Boolean(attendanceEnabled),
+      public_attendance_notice: attendanceNotice,
+      public_reports_enabled: Boolean(reportsEnabled),
+      public_reports_notice: reportsNotice,
     })
   } catch (error: any) {
     console.error("Public config fetch error:", error)
@@ -32,6 +73,14 @@ export async function GET() {
       public_biodata_edit_enabled: true,
       public_biodata_create_notice: "Public BioData enrollment is currently unavailable or closed at the moment.",
       public_biodata_edit_notice: "BioData self-service portal is currently unavailable at the moment.",
+      public_recruitment_enabled: true,
+      public_recruitment_notice: "Recruitment forms are currently unavailable at the moment.",
+      public_careers_enabled: true,
+      public_careers_notice: "Careers portal is currently unavailable at the moment.",
+      public_attendance_enabled: true,
+      public_attendance_notice: "Staff attendance clock-in is currently unavailable at the moment.",
+      public_reports_enabled: true,
+      public_reports_notice: "Staff report submission is currently unavailable at the moment.",
     })
   }
 }

@@ -5,10 +5,20 @@ import {
   checkInStaff,
   checkOutStaff,
   getTodayDateString,
+  getSystemConfig,
 } from "@/lib/db"
 
 export async function POST(request: NextRequest) {
   try {
+    const kioskEnabled = await getSystemConfig("public_attendance_enabled", true)
+    if (!kioskEnabled) {
+      const notice = await getSystemConfig(
+        "public_attendance_notice",
+        "Workforce Attendance Kiosk is currently unavailable or disabled at the moment. Please contact HR."
+      )
+      return NextResponse.json({ error: notice }, { status: 403 })
+    }
+
     const body = await request.json()
     const { staff_uid, action, notes } = body
 
