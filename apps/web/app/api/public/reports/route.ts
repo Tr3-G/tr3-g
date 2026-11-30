@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { createReport, lookupStaffForAttendance } from "@/lib/db"
+import { createReport, lookupStaffForAttendance, getSystemConfig } from "@/lib/db"
 import { uploadToCloudinary } from "@/lib/cloudinary"
 import { saveImageBytes } from "@/lib/db"
 import { sendReportReceivedEmail } from "@/lib/brevo"
@@ -39,6 +39,15 @@ async function uploadReportFileHelper(file: File | null): Promise<{ url: string;
 
 export async function POST(request: NextRequest) {
   try {
+    const reportsEnabled = await getSystemConfig("public_reports_enabled", true)
+    if (!reportsEnabled) {
+      const notice = await getSystemConfig(
+        "public_reports_notice",
+        "Staff incident reports and operational logs are temporarily closed for submission. Please contact your supervisor."
+      )
+      return NextResponse.json({ error: notice }, { status: 403 })
+    }
+
     const contentType = request.headers.get("content-type") || ""
 
     let staffUid = ""

@@ -561,7 +561,15 @@ async function ensureSchema() {
           ('public_biodata_create_enabled', 'true'::jsonb, 'Toggle whether the public BioData enrollment intake form is open and accepting submissions'),
           ('public_biodata_edit_enabled', 'true'::jsonb, 'Toggle whether the public BioData self-service editing portal is open and allowing updates'),
           ('public_biodata_create_notice', '"Public BioData enrollment is currently unavailable or closed at the moment. Please contact the administrator."'::jsonb, 'Message displayed to visitors when public BioData intake is disabled'),
-          ('public_biodata_edit_notice', '"BioData self-service portal is currently unavailable at the moment. Please contact the administrator."'::jsonb, 'Message displayed to visitors when public BioData edit is disabled')
+          ('public_biodata_edit_notice', '"BioData self-service portal is currently unavailable at the moment. Please contact the administrator."'::jsonb, 'Message displayed to visitors when public BioData edit is disabled'),
+          ('public_recruitment_enabled', 'true'::jsonb, 'Toggle whether recruitment forms and candidate applications are open and accepting submissions'),
+          ('public_recruitment_notice', '"Recruitment and open application submissions are currently unavailable or paused at the moment. Please check back later."'::jsonb, 'Message displayed when recruitment form submission is disabled'),
+          ('public_careers_enabled', 'true'::jsonb, 'Toggle whether the public careers page and open positions are accessible to candidates'),
+          ('public_careers_notice', '"Our careers portal is currently undergoing updates and not accepting open applications at the moment. Please check back soon."'::jsonb, 'Message displayed when public careers page is disabled'),
+          ('public_attendance_enabled', 'true'::jsonb, 'Toggle whether the staff attendance clock-in/out kiosk is active and accepting logs'),
+          ('public_attendance_notice', '"Staff attendance clock-in and clock-out is currently unavailable or closed at the moment. Please contact your Operations supervisor."'::jsonb, 'Message displayed when attendance logging is disabled'),
+          ('public_reports_enabled', 'true'::jsonb, 'Toggle whether staff incident and shift handover reports can be submitted'),
+          ('public_reports_notice', '"Staff incident and handover report submission is currently unavailable at the moment. Please reach out to administrative dispatch directly."'::jsonb, 'Message displayed when report submission is disabled')
         ON CONFLICT (key) DO NOTHING;
       `)
     })()
@@ -2009,6 +2017,14 @@ export async function getAllSystemConfigs(): Promise<Record<string, any>> {
       public_biodata_edit_enabled: true,
       public_biodata_create_notice: "Public BioData enrollment is currently unavailable or closed at the moment. Please contact the administrator.",
       public_biodata_edit_notice: "BioData self-service portal is currently unavailable at the moment. Please contact the administrator.",
+      public_recruitment_enabled: true,
+      public_recruitment_notice: "Recruitment and open application submissions are currently unavailable or paused at the moment. Please check back later.",
+      public_careers_enabled: true,
+      public_careers_notice: "Our careers portal is currently undergoing updates and not accepting open applications at the moment. Please check back soon.",
+      public_attendance_enabled: true,
+      public_attendance_notice: "Staff attendance clock-in and clock-out is currently unavailable or closed at the moment. Please contact your Operations supervisor.",
+      public_reports_enabled: true,
+      public_reports_notice: "Staff incident and handover report submission is currently unavailable at the moment. Please reach out to administrative dispatch directly.",
     }
   }
 }
