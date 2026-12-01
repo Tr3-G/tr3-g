@@ -1,6 +1,30 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getCurrentUser, hasPermission } from "@/lib/auth"
-import { updateContentItem, deleteContentItem } from "@/lib/db"
+import { getContentById, updateContentItem, deleteContentItem } from "@/lib/db"
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ type: string; id: string }> }
+) {
+  const user = await getCurrentUser()
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 })
+  }
+  if (!hasPermission(user, "read")) {
+    return NextResponse.json({ error: "Permission denied (read)" }, { status: 403 })
+  }
+
+  const { id } = await params
+  try {
+    const item = await getContentById(id)
+    if (!item) {
+      return NextResponse.json({ error: "Item not found" }, { status: 404 })
+    }
+    return NextResponse.json(item)
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message || "Failed to load item" }, { status: 500 })
+  }
+}
 
 export async function PUT(
   request: NextRequest,

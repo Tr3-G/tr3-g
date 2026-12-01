@@ -3,7 +3,6 @@
 import * as React from "react"
 import Link from "next/link"
 import {
-  Images,
   Plus,
   Trash2,
   Edit2,
@@ -11,9 +10,6 @@ import {
   Image as ImageIcon,
   Eye,
   EyeOff,
-  Upload,
-  CheckCircle2,
-  AlertCircle,
   ExternalLink,
   Film,
   Download,
@@ -40,21 +36,8 @@ export default function AdminGalleryPage() {
   const { canCreate, canUpdate, canDelete } = useAdminAuth()
   const [items, setItems] = React.useState<GalleryMedia[]>([])
   const [loading, setLoading] = React.useState(true)
-  const [showModal, setShowModal] = React.useState(false)
-  const [editingItem, setEditingItem] = React.useState<GalleryMedia | null>(null)
-  const [uploading, setUploading] = React.useState(false)
-  const [uploadProgress, setUploadProgress] = React.useState("")
   const [error, setError] = React.useState("")
   const [success, setSuccess] = React.useState("")
-
-  const [form, setForm] = React.useState({
-    title: "",
-    description: "",
-    media_url: "",
-    media_type: "image" as "image" | "video",
-    is_public: true,
-    sort_order: 0,
-  })
 
   const loadData = async () => {
     try {
@@ -73,45 +56,6 @@ export default function AdminGalleryPage() {
   React.useEffect(() => {
     loadData()
   }, [])
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-
-    setUploading(true)
-    setUploadProgress("Uploading to Cloudinary...")
-    setError("")
-
-    try {
-      const formData = new FormData()
-      formData.append("file", file)
-      formData.append("folder", "tr3g/gallery")
-
-      const res = await fetch("/api/admin/upload", {
-        method: "POST",
-        body: formData,
-      })
-
-      const data = await res.json()
-      if (!res.ok) {
-        throw new Error(data.error || "Upload failed")
-      }
-
-      const isVideo = file.type.startsWith("video/")
-      setForm((prev) => ({
-        ...prev,
-        media_url: data.secure_url || data.url,
-        media_type: isVideo ? "video" : "image",
-        title: prev.title || file.name.replace(/\.[^/.]+$/, ""),
-      }))
-      setSuccess("File uploaded successfully.")
-    } catch (err: any) {
-      setError("Upload failed: " + err.message)
-    } finally {
-      setUploading(false)
-      setUploadProgress("")
-    }
-  }
 
   const handleTogglePublic = async (item: GalleryMedia) => {
     if (!canUpdate) return
@@ -135,50 +79,6 @@ export default function AdminGalleryPage() {
     }
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!form.media_url.trim()) {
-      setError("Media URL or uploaded file is required")
-      return
-    }
-
-    setError("")
-    setSuccess("")
-
-    try {
-      const url = editingItem
-        ? `/api/admin/gallery/${editingItem._id}`
-        : "/api/admin/gallery"
-      const method = editingItem ? "PATCH" : "POST"
-
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      })
-
-      if (!res.ok) {
-        const d = await res.json()
-        throw new Error(d.error || "Operation failed")
-      }
-
-      setSuccess(editingItem ? "Media item updated." : "Media item added to gallery.")
-      setShowModal(false)
-      setEditingItem(null)
-      setForm({
-        title: "",
-        description: "",
-        media_url: "",
-        media_type: "image",
-        is_public: true,
-        sort_order: 0,
-      })
-      await loadData()
-    } catch (err: any) {
-      setError(err.message)
-    }
-  }
-
   const handleDelete = async (id: string, title: string) => {
     if (!confirm(`Are you sure you want to delete "${title}" from the gallery?`)) return
     setError("")
@@ -195,19 +95,6 @@ export default function AdminGalleryPage() {
     } catch (err: any) {
       setError(err.message)
     }
-  }
-
-  const startEdit = (item: GalleryMedia) => {
-    setEditingItem(item)
-    setForm({
-      title: item.title,
-      description: item.description || "",
-      media_url: item.media_url,
-      media_type: item.media_type,
-      is_public: item.is_public !== false,
-      sort_order: item.sort_order || 0,
-    })
-    setShowModal(true)
   }
 
   const handleDownloadCSV = () => {
@@ -298,7 +185,7 @@ export default function AdminGalleryPage() {
           <Film className="mx-auto h-10 w-10 text-[var(--muted-custom)] opacity-50" />
           <h3 className="mt-3 font-display text-lg font-bold">No gallery items uploaded yet</h3>
           <p className="mt-1 text-xs text-[var(--muted-custom)]">
-            Upload photos, platform screencasts, or videos using Cloudinary storage.
+            Upload photos, platform screencasts, or videos to your media library.
           </p>
         </div>
       ) : (
@@ -408,13 +295,13 @@ export default function AdminGalleryPage() {
 
                 <div className="flex items-center gap-2">
                   {canUpdate && (
-                    <button
-                      onClick={() => startEdit(item)}
+                    <Link
+                      href={`/admin/gallery/${item._id}/edit`}
                       className="rounded border rule p-1.5 text-[var(--ink)] hover:border-[var(--brass)] hover:text-[var(--brass)]"
-                      title="Edit"
+                      title="Edit Media Asset"
                     >
                       <Edit2 className="h-3.5 w-3.5" />
-                    </button>
+                    </Link>
                   )}
                   {canDelete && (
                     <button
@@ -429,160 +316,6 @@ export default function AdminGalleryPage() {
               </div>
             </div>
           ))}
-        </div>
-      )}
-
-      {/* Upload / Edit Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-lg border rule-strong bg-[var(--surface)] p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b rule pb-4">
-              <h2 className="font-display text-xl font-bold">
-                {editingItem ? "Edit Gallery Item" : "Upload to Gallery"}
-              </h2>
-              <button
-                onClick={() => setShowModal(false)}
-                className="text-[var(--muted-custom)] hover:text-[var(--ink)]"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-              <div>
-                <label className="block font-mono text-xs text-[var(--muted-custom)]">
-                  Media Title *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={form.title}
-                  onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  placeholder="e.g. Arqelion Access Deployment Demonstration"
-                  className="mt-1.5 w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)]"
-                />
-              </div>
-
-              <div>
-                <label className="block font-mono text-xs text-[var(--muted-custom)]">
-                  Media Type
-                </label>
-                <div className="mt-1.5 grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setForm({ ...form, media_type: "image" })}
-                    className={`flex items-center justify-center gap-2 rounded border rule px-3 py-2 font-mono text-xs transition-colors ${
-                      form.media_type === "image"
-                        ? "border-[var(--brass)] bg-[var(--brass)]/15 font-semibold text-[var(--brass)]"
-                        : "text-[var(--muted-custom)] hover:bg-[var(--surface-2)]"
-                    }`}
-                  >
-                    <ImageIcon className="h-4 w-4" /> Image
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setForm({ ...form, media_type: "video" })}
-                    className={`flex items-center justify-center gap-2 rounded border rule px-3 py-2 font-mono text-xs transition-colors ${
-                      form.media_type === "video"
-                        ? "border-[var(--brass)] bg-[var(--brass)]/15 font-semibold text-[var(--brass)]"
-                        : "text-[var(--muted-custom)] hover:bg-[var(--surface-2)]"
-                    }`}
-                  >
-                    <Video className="h-4 w-4" /> Video
-                  </button>
-                </div>
-              </div>
-
-              {/* Cloudinary Upload Field */}
-              <div>
-                <label className="block font-mono text-xs text-[var(--muted-custom)]">
-                  Upload File (via Cloudinary)
-                </label>
-                <div className="mt-1.5 flex items-center gap-3">
-                  <label className="btn-outline inline-flex cursor-pointer items-center gap-2 rounded px-3 py-2 font-mono text-xs">
-                    <Upload className="h-3.5 w-3.5" />
-                    <span>Choose File</span>
-                    <input
-                      type="file"
-                      accept={form.media_type === "video" ? "video/*" : "image/*"}
-                      onChange={handleFileUpload}
-                      className="hidden"
-                      disabled={uploading}
-                    />
-                  </label>
-                  {uploading && (
-                    <span className="font-mono text-xs teal-text animate-pulse">
-                      {uploadProgress || "Uploading..."}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Direct Media URL */}
-              <div>
-                <label className="block font-mono text-xs text-[var(--muted-custom)]">
-                  Media URL (Cloudinary / Direct Link) *
-                </label>
-                <input
-                  type="url"
-                  required
-                  value={form.media_url}
-                  onChange={(e) => setForm({ ...form, media_url: e.target.value })}
-                  placeholder="https://res.cloudinary.com/..."
-                  className="mt-1.5 w-full rounded border rule bg-[var(--bg)] px-3 py-2 font-mono text-xs text-[var(--ink)] outline-none focus:border-[var(--brass)]"
-                />
-              </div>
-
-              <div>
-                <label className="block font-mono text-xs text-[var(--muted-custom)]">
-                  Description (Optional)
-                </label>
-                <textarea
-                  rows={2}
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  placeholder="Context, event, or platform architecture notes..."
-                  className="mt-1.5 w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)]"
-                />
-              </div>
-
-              {/* Public Boolean Feature */}
-              <div className="flex items-center justify-between rounded border rule bg-[var(--surface-2)] p-3">
-                <div>
-                  <p className="font-mono text-xs font-semibold text-[var(--ink)]">Public Visibility</p>
-                  <p className="text-[11px] text-[var(--muted-custom)]">
-                    Make this media visible in the public gallery or showcase.
-                  </p>
-                </div>
-                <label className="relative inline-flex cursor-pointer items-center">
-                  <input
-                    type="checkbox"
-                    checked={form.is_public}
-                    onChange={(e) => setForm({ ...form, is_public: e.target.checked })}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--brass)]"></div>
-                </label>
-              </div>
-
-              <div className="flex justify-end gap-3 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="rounded border rule px-4 py-2 font-mono text-xs text-[var(--ink)] hover:bg-[var(--surface-2)]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={uploading}
-                  className="btn-brass rounded px-5 py-2 text-xs font-semibold disabled:opacity-50"
-                >
-                  {editingItem ? "Save Changes" : "Save Media"}
-                </button>
-              </div>
-            </form>
-          </div>
         </div>
       )}
     </div>

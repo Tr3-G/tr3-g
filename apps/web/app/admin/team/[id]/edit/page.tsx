@@ -1,0 +1,388 @@
+"use client"
+
+import * as React from "react"
+import Link from "next/link"
+import { useParams, useRouter } from "next/navigation"
+import {
+  ArrowLeft,
+  Users,
+  Upload,
+  Image as ImageIcon,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  Trash2,
+  Save,
+} from "lucide-react"
+import { useAdminAuth } from "@/hooks/use-admin-auth"
+
+export default function AdminEditTeamMemberPage() {
+  const params = useParams()
+  const router = useRouter()
+  const id = params?.id as string
+  const { canUpdate, loading: authLoading } = useAdminAuth()
+
+  const [loading, setLoading] = React.useState(true)
+  const [form, setForm] = React.useState({
+    title: "",
+    role: "",
+    description: "",
+    image_id: "" as string | null,
+    sort_order: 0,
+    active: true,
+  })
+
+  const [uploadingImage, setUploadingImage] = React.useState(false)
+  const [submitting, setSubmitting] = React.useState(false)
+  const [error, setError] = React.useState("")
+  const [success, setSuccess] = React.useState("")
+
+  React.useEffect(() => {
+    async function loadItem() {
+      if (!id) return
+      try {
+        setLoading(true)
+        const res = await fetch(`/api/admin/content/team/${id}`)
+        if (!res.ok) {
+          const d = await res.json().catch(() => ({}))
+          throw new Error(d.error || "Failed to load team member")
+        }
+        const item = await res.json()
+        setForm({
+          title: item.title || "",
+          role: item.meta?.role || item.body || "",
+          description: item.description || "",
+          image_id: item.image_id || null,
+          sort_order: item.sort_order ?? 0,
+          active: item.active !== false,
+        })
+      } catch (err: any) {
+        setError(err.message || "Failed to load team member")
+      } finally {
+        setLoading(false)
+      }
+    }
+    loadItem()
+  }, [id])
+
+  const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setUploadingImage(true)
+    setError("")
+
+    try {
+      const formData = new FormData()
+      formData.append("file", file)
+      formData.append("folder", "tr3g/team")
+
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        body: formData,
+      })
+
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to upload image")
+      }
+
+      const imageUrl = data.secure_url || data.url || data.id
+      setForm((prev) => ({
+        ...prev,
+        image_id: imageUrl,
+      }))
+    } catch (err: any) {
+      setError("Image upload failed: " + err.message)
+    } finally {
+      setUploadingImage(false)
+    }
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!form.title.trim()) {
+      setError("Member name is required.")
+      return
+    }
+    if (!form.role.trim()) {
+      setError("Role / Position is required.")
+      return
+    }
+
+    setSubmitting(true)
+    setError("")
+    setSuccess("")
+
+    try {
+      const payload = {
+        title: form.title.trim(),
+        body: form.role.trim(),
+        meta: { role: form.role.trim() },
+        description: form.description.trim(),
+        image_id: form.image_id,
+        sort_order: Number(form.sort_order) || 0,
+        active: form.active,
+      }
+
+      const res = await fetch(`/api/admin/content/team/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to update team member")
+      }
+
+      setSuccess(`Team member "${form.title}" updated successfully!`)
+      setTimeout(() => {
+        router.push("/admin/team")
+      }, 900)
+    } catch (err: any) {
+      setError(err.message || "Failed to update team member")
+      setSubmitting(false)
+    }
+  }
+
+  if (authLoading || loading) {
+    return (
+      <div className="flex h-96 items-center justify-center font-mono text-xs text-[var(--muted-custom)]">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="h-6 w-6 animate-spin text-[var(--brass)]" />
+          <span>Loading leadership profile...</span>
+        </div>
+      </div>
+    )
+  }
+
+  if (!canUpdate) {
+    return (
+      <div className="space-y-4">
+        <Link
+          href="/admin/team"
+          className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--muted-custom)] hover:text-[var(--ink)]"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Back to Leadership Team</span>
+        </Link>
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-6 font-mono text-sm text-red-400">
+          Access Denied: You do not have permission to edit team profiles.
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-8 max-w-4xl pb-16">
+      <div className="flex items-center gap-3">
+        <Link
+          href="/admin/team"
+          className="inline-flex items-center gap-2 rounded-md border rule bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--muted-custom)] hover:border-[var(--brass)] hover:text-[var(--brass)] transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Back to Leadership Team</span>
+        </Link>
+        <span className="text-[var(--muted-custom)] text-xs">/</span>
+        <span className="font-mono text-xs text-[var(--brass)] font-semibold">Edit Member</span>
+      </div>
+
+      <div className="relative overflow-hidden rounded-xl border rule bg-[var(--surface)] p-6 shadow-sm">
+        <div className="flex items-start gap-4">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--brass)]/30 bg-[var(--brass)]/10 text-[var(--brass)]">
+            <Users className="h-6 w-6" />
+          </div>
+          <div>
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--brass)]">
+              Leadership & Engineering
+            </span>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--ink)]">
+              Edit Team Member
+            </h1>
+            <p className="mt-1 font-mono text-xs text-[var(--muted-custom)]">
+              Update official naming, designation, executive bio, and portrait photo.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {error && (
+        <div className="flex items-center gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-400">
+          <AlertCircle className="h-5 w-5 shrink-0" />
+          <p className="font-mono text-xs">{error}</p>
+        </div>
+      )}
+
+      {success && (
+        <div className="flex items-center gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-400">
+          <CheckCircle2 className="h-5 w-5 shrink-0" />
+          <p className="font-mono text-xs font-semibold">{success}</p>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="rounded-xl border rule bg-[var(--surface)] p-6 shadow-sm space-y-6">
+          <div className="border-b rule pb-4">
+            <h2 className="font-display text-base font-semibold text-[var(--ink)]">Member Profile</h2>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-2">
+            <div>
+              <label className="block font-mono text-xs text-[var(--ink)] mb-2 font-semibold">
+                Full Name <span className="text-red-400">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                className="w-full rounded-md border rule bg-[var(--surface-2)] px-3.5 py-2.5 font-mono text-xs text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block font-mono text-xs text-[var(--ink)] mb-2 font-semibold">
+                Official Designation / Role <span className="text-red-400">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={form.role}
+                onChange={(e) => setForm({ ...form, role: e.target.value })}
+                className="w-full rounded-md border rule bg-[var(--surface-2)] px-3.5 py-2.5 font-mono text-xs text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-mono text-xs text-[var(--ink)] mb-2 font-semibold">
+              Professional Biography
+            </label>
+            <textarea
+              rows={4}
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              className="w-full rounded-md border rule bg-[var(--surface-2)] px-3.5 py-2.5 font-mono text-xs text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none leading-relaxed"
+            />
+          </div>
+
+          <div>
+            <label className="block font-mono text-xs text-[var(--ink)] mb-2 font-semibold">
+              Profile Portrait Photo
+            </label>
+            <div className="flex flex-col md:flex-row items-start md:items-center gap-6 rounded-lg border rule bg-[var(--surface-2)] p-4">
+              <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-lg border rule bg-[var(--surface)] flex items-center justify-center">
+                {form.image_id ? (
+                  <img
+                    src={form.image_id.startsWith("http") || form.image_id.startsWith("/") ? form.image_id : `/api/images/${form.image_id}`}
+                    alt="Preview"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <ImageIcon className="h-8 w-8 text-[var(--muted-custom)] opacity-40" />
+                )}
+                {uploadingImage && (
+                  <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                    <Loader2 className="h-5 w-5 animate-spin text-[var(--brass)]" />
+                  </div>
+                )}
+              </div>
+
+              <div className="flex-1 space-y-2">
+                <p className="font-mono text-xs text-[var(--ink)] font-semibold">Upload Official Headshot</p>
+                <p className="font-mono text-[11px] text-[var(--muted-custom)]">
+                  Recommended: Square aspect ratio (1:1), minimum 600x600px. PNG or JPG accepted.
+                </p>
+
+                <div className="flex items-center gap-3 pt-1">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-[var(--brass)] bg-[var(--brass)]/10 px-3 py-1.5 font-mono text-xs font-semibold text-[var(--brass)] hover:bg-[var(--brass)]/20 transition-colors">
+                    <Upload className="h-3.5 w-3.5" />
+                    <span>{uploadingImage ? "Uploading..." : form.image_id ? "Change Photo" : "Upload Photo"}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageFileChange}
+                      disabled={uploadingImage}
+                      className="hidden"
+                    />
+                  </label>
+
+                  {form.image_id && (
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, image_id: null })}
+                      className="inline-flex items-center gap-1 rounded-md border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 font-mono text-xs text-red-400 hover:bg-red-500/20"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Remove</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-2 pt-2 border-t rule">
+            <div>
+              <label className="block font-mono text-xs text-[var(--ink)] mb-2 font-semibold">
+                Display Order Sequence
+              </label>
+              <input
+                type="number"
+                value={form.sort_order}
+                onChange={(e) => setForm({ ...form, sort_order: parseInt(e.target.value) || 0 })}
+                className="w-full rounded-md border rule bg-[var(--surface-2)] px-3.5 py-2.5 font-mono text-xs text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block font-mono text-xs text-[var(--ink)] mb-2 font-semibold">
+                Publication Status
+              </label>
+              <div className="flex items-center gap-3 pt-2">
+                <input
+                  type="checkbox"
+                  id="activeTeamEditToggle"
+                  checked={form.active}
+                  onChange={(e) => setForm({ ...form, active: e.target.checked })}
+                  className="h-4 w-4 rounded accent-[var(--brass)]"
+                />
+                <label htmlFor="activeTeamEditToggle" className="font-mono text-xs text-[var(--ink)] cursor-pointer select-none">
+                  Publicly Active (Visible on Leadership list)
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-3 pt-2">
+          <Link
+            href="/admin/team"
+            className="rounded-md border rule bg-[var(--surface)] px-4 py-2 font-mono text-xs text-[var(--muted-custom)] hover:text-[var(--ink)] transition-colors"
+          >
+            Cancel
+          </Link>
+
+          <button
+            type="submit"
+            disabled={submitting || uploadingImage}
+            className="inline-flex items-center gap-2 rounded-md bg-[var(--brass)] px-5 py-2 font-mono text-xs font-semibold text-black hover:opacity-90 transition-opacity disabled:opacity-50"
+          >
+            {submitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Saving Changes...</span>
+              </>
+            ) : (
+              <>
+                <Save className="h-4 w-4" />
+                <span>Save Member Changes</span>
+              </>
+            )}
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}
