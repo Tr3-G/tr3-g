@@ -1,8 +1,17 @@
 import { NextRequest, NextResponse } from "next/server"
-import { lookupStaffForAttendance, getGuarantorsByStaffUid } from "@/lib/db"
+import { lookupStaffForAttendance, getGuarantorsByStaffUid, getSystemConfig } from "@/lib/db"
 
 export async function GET(request: NextRequest) {
   try {
+    const guarantorEnabled = await getSystemConfig<boolean>("public_guarantor_enabled", true)
+    if (!guarantorEnabled) {
+      const notice = await getSystemConfig<string>(
+        "public_guarantor_notice",
+        "Guarantor attestation form submission is currently unavailable or closed at the moment. Please contact HR or the administrator."
+      )
+      return NextResponse.json({ exists: false, error: notice }, { status: 403 })
+    }
+
     const searchParams = request.nextUrl.searchParams
     const staffUid = (searchParams.get("staff_uid") || searchParams.get("staff_id") || "").trim()
 

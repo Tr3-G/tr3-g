@@ -28,6 +28,8 @@ interface ConfigState {
   public_biodata_edit_enabled: boolean
   public_biodata_create_notice: string
   public_biodata_edit_notice: string
+  public_guarantor_enabled: boolean
+  public_guarantor_notice: string
   public_recruitment_enabled: boolean
   public_recruitment_notice: string
   public_careers_enabled: boolean
@@ -53,6 +55,9 @@ export default function AdminConfigPage() {
       "Public BioData enrollment is currently unavailable or closed at the moment. Please contact the administrator.",
     public_biodata_edit_notice:
       "BioData self-service portal is currently unavailable at the moment. Please contact the administrator.",
+    public_guarantor_enabled: true,
+    public_guarantor_notice:
+      "Guarantor attestation form submission is currently unavailable or closed at the moment. Please contact HR or the administrator.",
     public_recruitment_enabled: true,
     public_recruitment_notice:
       "Recruitment and open application submissions are currently unavailable or paused at the moment. Please check back later.",
@@ -67,7 +72,10 @@ export default function AdminConfigPage() {
       "Staff incident and handover report submission is currently unavailable at the moment. Please reach out to administrative dispatch directly.",
   })
 
-  const toBool = (val: any) => val === true || val === "true"
+  const toBool = (val: any, fallback = true) => {
+    if (val === undefined || val === null) return fallback
+    return val === true || val === "true"
+  }
   const cleanStr = (val: any, fallback: string) => {
     if (typeof val !== "string" || !val) return fallback
     let s = val.trim()
@@ -99,6 +107,11 @@ export default function AdminConfigPage() {
         public_biodata_edit_notice: cleanStr(
           data.public_biodata_edit_notice,
           "BioData self-service portal is currently unavailable at the moment. Please contact the administrator."
+        ),
+        public_guarantor_enabled: toBool(data.public_guarantor_enabled),
+        public_guarantor_notice: cleanStr(
+          data.public_guarantor_notice,
+          "Guarantor attestation form submission is currently unavailable or closed at the moment. Please contact HR or the administrator."
         ),
         public_recruitment_enabled: toBool(data.public_recruitment_enabled),
         public_recruitment_notice: cleanStr(
@@ -440,6 +453,94 @@ export default function AdminConfigPage() {
               <span className="font-mono text-xs text-[var(--muted-custom)]">Public Route:</span>
               <Link
                 href="/public/bio-data/edit"
+                target="_blank"
+                className="inline-flex items-center gap-1 font-mono text-xs text-[var(--brass)] hover:underline"
+              >
+                <span>Test Public URL</span>
+                <ExternalLink className="h-3 w-3" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Public Guarantor Attestation Form */}
+          <div
+            className={`md:col-span-2 rounded-xl border transition-all p-6 space-y-5 bg-[var(--surface)] ${
+              config.public_guarantor_enabled
+                ? "border-emerald-500/40 shadow-sm"
+                : "border-amber-500/40"
+            }`}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[11px] font-semibold uppercase ${
+                      config.public_guarantor_enabled
+                        ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                        : "bg-amber-500/15 text-amber-400 border border-amber-500/30"
+                    }`}
+                  >
+                    {config.public_guarantor_enabled ? (
+                      <>
+                        <ShieldCheck className="h-3 w-3" />
+                        <span>GUARANTOR FORM OPEN</span>
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="h-3 w-3" />
+                        <span>GUARANTOR FORM CLOSED</span>
+                      </>
+                    )}
+                  </span>
+                  <span className="font-mono text-[11px] text-[var(--muted-custom)]">
+                    /guarantor-form
+                  </span>
+                </div>
+                <h3 className="font-heading text-lg font-bold text-[var(--ink)]">
+                  Public Guarantor Attestation Form
+                </h3>
+                <p className="text-xs text-[var(--muted-custom)] leading-relaxed">
+                  Controls whether external guarantors can look up personnel Staff UIDs and submit guarantor attestation records and identity documents.
+                </p>
+              </div>
+
+              {/* Toggle Switch */}
+              <button
+                type="button"
+                onClick={() => toggleKey("public_guarantor_enabled")}
+                disabled={!canUpdate || saving}
+                className={`relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
+                  config.public_guarantor_enabled ? "bg-emerald-500" : "bg-zinc-700"
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${
+                    config.public_guarantor_enabled ? "translate-x-7" : "translate-x-0"
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div className="space-y-1.5 border-t rule pt-4">
+              <label className="block font-mono text-xs text-[var(--muted-custom)]">
+                Unavailable Notice Message (Displayed when OFF)
+              </label>
+              <textarea
+                rows={2}
+                value={config.public_guarantor_notice}
+                onChange={(e) =>
+                  setConfig({ ...config, public_guarantor_notice: e.target.value })
+                }
+                disabled={!canUpdate || saving}
+                placeholder="Enter message to display when Guarantor form is closed..."
+                className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-xs text-[var(--ink)] outline-none focus:border-[var(--brass)] disabled:opacity-60"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t rule">
+              <span className="font-mono text-xs text-[var(--muted-custom)]">Public Route:</span>
+              <Link
+                href="/guarantor-form"
                 target="_blank"
                 className="inline-flex items-center gap-1 font-mono text-xs text-[var(--brass)] hover:underline"
               >

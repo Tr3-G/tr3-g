@@ -301,7 +301,9 @@ async function runMigration() {
       ('public_attendance_enabled', 'true'::jsonb, 'Toggle whether staff attendance kiosk terminal is open for clock-in/out'),
       ('public_attendance_notice', '"Staff attendance clock-in and clock-out is currently unavailable or closed at the moment. Please contact your Operations supervisor."'::jsonb, 'Message displayed to visitors when attendance kiosk is disabled'),
       ('public_reports_enabled', 'true'::jsonb, 'Toggle whether staff incident and shift report submission is open'),
-      ('public_reports_notice', '"Staff incident and handover report submission is currently unavailable at the moment. Please reach out to administrative dispatch directly."'::jsonb, 'Message displayed to visitors when reports submission is disabled')
+      ('public_reports_notice', '"Staff incident and handover report submission is currently unavailable at the moment. Please reach out to administrative dispatch directly."'::jsonb, 'Message displayed to visitors when reports submission is disabled'),
+      ('public_guarantor_enabled', 'true'::jsonb, 'Toggle whether the public Guarantor attestation form is open and accepting submissions'),
+      ('public_guarantor_notice', '"Guarantor attestation form submission is currently unavailable or closed at the moment. Please contact HR or the administrator."'::jsonb, 'Message displayed to visitors when the public Guarantor form is disabled')
     ON CONFLICT (key) DO NOTHING;
 
     -- Schema Indexes

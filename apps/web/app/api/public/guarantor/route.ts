@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { createGuarantorRecord, saveImageBytes } from "@/lib/db"
+import { createGuarantorRecord, saveImageBytes, getSystemConfig } from "@/lib/db"
 import { uploadToCloudinary } from "@/lib/cloudinary"
 
 export const dynamic = "force-dynamic"
@@ -39,6 +39,15 @@ async function uploadFileHelper(file: File | null, prefix: string): Promise<stri
 
 export async function POST(request: NextRequest) {
   try {
+    const guarantorEnabled = await getSystemConfig<boolean>("public_guarantor_enabled", true)
+    if (!guarantorEnabled) {
+      const notice = await getSystemConfig<string>(
+        "public_guarantor_notice",
+        "Guarantor attestation form submission is currently unavailable or closed at the moment. Please contact HR or the administrator."
+      )
+      return NextResponse.json({ error: notice }, { status: 403 })
+    }
+
     const contentType = request.headers.get("content-type") || ""
 
     let staffUid = ""

@@ -19,6 +19,8 @@ export async function GET() {
       attendanceNotice,
       reportsEnabled,
       reportsNotice,
+      guarantorEnabled,
+      guarantorNotice,
     ] = await Promise.all([
       getSystemConfig<boolean>("public_biodata_create_enabled", true),
       getSystemConfig<boolean>("public_biodata_edit_enabled", true),
@@ -50,6 +52,11 @@ export async function GET() {
         "public_reports_notice",
         "Staff incident and handover report submission is currently unavailable at the moment. Please reach out to administrative dispatch directly."
       ),
+      getSystemConfig<boolean>("public_guarantor_enabled", true),
+      getSystemConfig<string>(
+        "public_guarantor_notice",
+        "Guarantor attestation form submission is currently unavailable or closed at the moment. Please contact HR or the administrator."
+      ),
     ])
 
     const toBool = (val: any) => val === true || val === "true"
@@ -67,6 +74,8 @@ export async function GET() {
       public_attendance_notice: typeof attendanceNotice === "string" ? attendanceNotice : String(attendanceNotice || ""),
       public_reports_enabled: toBool(reportsEnabled),
       public_reports_notice: typeof reportsNotice === "string" ? reportsNotice : String(reportsNotice || ""),
+      public_guarantor_enabled: toBool(guarantorEnabled),
+      public_guarantor_notice: typeof guarantorNotice === "string" ? guarantorNotice : String(guarantorNotice || ""),
     })
   } catch (error: any) {
     console.error("Public config fetch error:", error)
@@ -83,6 +92,8 @@ export async function GET() {
       public_attendance_notice: "Staff attendance clock-in is currently unavailable at the moment.",
       public_reports_enabled: true,
       public_reports_notice: "Staff report submission is currently unavailable at the moment.",
+      public_guarantor_enabled: true,
+      public_guarantor_notice: "Guarantor attestation form submission is currently unavailable at the moment.",
     })
   }
 }

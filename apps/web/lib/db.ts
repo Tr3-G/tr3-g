@@ -569,7 +569,9 @@ async function ensureSchema() {
           ('public_attendance_enabled', 'true'::jsonb, 'Toggle whether the staff attendance clock-in/out kiosk is active and accepting logs'),
           ('public_attendance_notice', '"Staff attendance clock-in and clock-out is currently unavailable or closed at the moment. Please contact your Operations supervisor."'::jsonb, 'Message displayed when attendance logging is disabled'),
           ('public_reports_enabled', 'true'::jsonb, 'Toggle whether staff incident and shift handover reports can be submitted'),
-          ('public_reports_notice', '"Staff incident and handover report submission is currently unavailable at the moment. Please reach out to administrative dispatch directly."'::jsonb, 'Message displayed when report submission is disabled')
+          ('public_reports_notice', '"Staff incident and handover report submission is currently unavailable at the moment. Please reach out to administrative dispatch directly."'::jsonb, 'Message displayed when report submission is disabled'),
+          ('public_guarantor_enabled', 'true'::jsonb, 'Toggle whether the public Guarantor attestation form is open and accepting submissions'),
+          ('public_guarantor_notice', '"Guarantor attestation form submission is currently unavailable or closed at the moment. Please contact HR or the administrator."'::jsonb, 'Message displayed to visitors when the public Guarantor form is disabled')
         ON CONFLICT (key) DO NOTHING;
       `)
     })()
@@ -2042,6 +2044,8 @@ export async function getAllSystemConfigs(): Promise<Record<string, any>> {
       public_attendance_notice: "Staff attendance clock-in and clock-out is currently unavailable or closed at the moment. Please contact your Operations supervisor.",
       public_reports_enabled: true,
       public_reports_notice: "Staff incident and handover report submission is currently unavailable at the moment. Please reach out to administrative dispatch directly.",
+      public_guarantor_enabled: true,
+      public_guarantor_notice: "Guarantor attestation form submission is currently unavailable or closed at the moment. Please contact HR or the administrator.",
     }
   }
 }
