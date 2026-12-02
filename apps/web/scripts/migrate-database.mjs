@@ -159,7 +159,6 @@ async function runMigration() {
       phone_number text NOT NULL,
       phone_number_2 text NOT NULL DEFAULT '',
       marital_status text NOT NULL DEFAULT 'Single',
-      relationship_status text NOT NULL DEFAULT '',
       ethnicity text NOT NULL DEFAULT '',
       religion text NOT NULL DEFAULT '',
       date_of_birth text NOT NULL,
@@ -360,7 +359,7 @@ async function runMigration() {
     ALTER TABLE biodata ADD COLUMN IF NOT EXISTS bank_code text NOT NULL DEFAULT '';
     ALTER TABLE biodata ADD COLUMN IF NOT EXISTS account_number text NOT NULL DEFAULT '';
     ALTER TABLE biodata ADD COLUMN IF NOT EXISTS account_name text NOT NULL DEFAULT '';
-    ALTER TABLE biodata ADD COLUMN IF NOT EXISTS relationship_status text NOT NULL DEFAULT '';
+    ALTER TABLE biodata DROP COLUMN IF EXISTS relationship_status;
     ALTER TABLE biodata ADD COLUMN IF NOT EXISTS ethnicity text NOT NULL DEFAULT '';
     ALTER TABLE biodata ADD COLUMN IF NOT EXISTS religion text NOT NULL DEFAULT '';
 

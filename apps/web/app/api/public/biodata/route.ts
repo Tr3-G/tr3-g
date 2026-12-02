@@ -103,7 +103,6 @@ export async function POST(request: NextRequest) {
         phone_number: (formData.get("phone_number") as string) || "",
         phone_number_2: (formData.get("phone_number_2") as string) || "",
         marital_status: (formData.get("marital_status") as string) || "Single",
-        relationship_status: (formData.get("relationship_status") as string) || "",
         ethnicity: (formData.get("ethnicity") as string) || "",
         religion: (formData.get("religion") as string) || "",
         date_of_birth: (formData.get("date_of_birth") as string) || "",
@@ -428,7 +427,7 @@ export async function PUT(request: NextRequest) {
     // Mapping of editable fields
     const textFields = [
       "first_name", "last_name", "other_name", "email",
-      "phone_number", "phone_number_2", "marital_status", "relationship_status", "ethnicity", "religion",
+      "phone_number", "phone_number_2", "marital_status", "ethnicity", "religion",
       "date_of_birth", "gender", "disability",
       "state_of_origin", "lga_of_origin", "country",
       "current_state_of_residence", "current_lga_of_residence", "current_residence_address",
