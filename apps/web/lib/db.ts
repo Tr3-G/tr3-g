@@ -118,9 +118,71 @@ export interface GalleryItem {
   is_public: boolean
   file_size?: number
   mime_type?: string
+  category?: string
+  uploaded_by?: string
   sort_order?: number
   created_at: string
   updated_at: string
+}
+
+export interface MediaCrudPermissions {
+  create: boolean
+  read: boolean
+  update: boolean
+  delete: boolean
+}
+
+export interface MediaStaffPermissions {
+  blog: MediaCrudPermissions
+  gallery: MediaCrudPermissions
+}
+
+export interface MediaStaff {
+  _id?: string
+  id?: string
+  name: string
+  email: string
+  password_hash?: string
+  permissions: MediaStaffPermissions
+  active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type BlogStatus = "published" | "draft" | "pending" | "scheduled" | "archived"
+
+export interface BlogPost {
+  _id?: string
+  id?: string
+  slug: string
+  title: string
+  excerpt?: string
+  content: string
+  cover_image?: string
+  category?: string
+  tags?: string[]
+  author_id?: string
+  author_name: string
+  author_image: string
+  status: BlogStatus
+  views_count: number
+  upvotes: number
+  downvotes: number
+  comments_count?: number
+  published_at?: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface BlogComment {
+  _id?: string
+  id?: string
+  blog_id: string
+  author_name: string
+  author_email?: string
+  content: string
+  status: "approved" | "pending" | "hidden"
+  created_at: string
 }
 
 export interface Guarantor {
@@ -180,6 +242,9 @@ export interface BioData {
   phone_number: string
   phone_number_2?: string
   marital_status: string
+  relationship_status?: string
+  ethnicity?: string
+  religion?: string
   date_of_birth: string
   gender: string
   passport_url?: string
@@ -404,6 +469,9 @@ async function ensureSchema() {
           phone_number text NOT NULL,
           phone_number_2 text NOT NULL DEFAULT '',
           marital_status text NOT NULL DEFAULT 'Single',
+          relationship_status text NOT NULL DEFAULT '',
+          ethnicity text NOT NULL DEFAULT '',
+          religion text NOT NULL DEFAULT '',
           date_of_birth text NOT NULL,
           gender text NOT NULL DEFAULT 'Male',
           passport_url text NOT NULL DEFAULT '',
@@ -544,6 +612,55 @@ async function ensureSchema() {
         ALTER TABLE contacts ALTER COLUMN id TYPE text USING id::text;
         ALTER TABLE content DROP CONSTRAINT IF EXISTS content_image_id_fkey;
         ALTER TABLE content DROP CONSTRAINT IF EXISTS content_document_id_fkey;
+        ALTER TABLE biodata ADD COLUMN IF NOT EXISTS relationship_status text NOT NULL DEFAULT '';
+        ALTER TABLE biodata ADD COLUMN IF NOT EXISTS ethnicity text NOT NULL DEFAULT '';
+        ALTER TABLE biodata ADD COLUMN IF NOT EXISTS religion text NOT NULL DEFAULT '';
+        ALTER TABLE gallery ADD COLUMN IF NOT EXISTS category text NOT NULL DEFAULT 'General';
+        ALTER TABLE gallery ADD COLUMN IF NOT EXISTS uploaded_by text NOT NULL DEFAULT '';
+        CREATE TABLE IF NOT EXISTS media_staff (
+          id text PRIMARY KEY,
+          name text NOT NULL,
+          email text NOT NULL UNIQUE,
+          password_hash text NOT NULL DEFAULT '',
+          permissions jsonb NOT NULL DEFAULT '{"blog":{"create":true,"read":true,"update":true,"delete":false},"gallery":{"create":true,"read":true,"update":true,"delete":false}}'::jsonb,
+          active boolean NOT NULL DEFAULT true,
+          created_at timestamptz NOT NULL,
+          updated_at timestamptz NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS media_staff_email_idx ON media_staff(lower(email));
+        CREATE TABLE IF NOT EXISTS blogs (
+          id text PRIMARY KEY,
+          slug text NOT NULL UNIQUE,
+          title text NOT NULL,
+          excerpt text NOT NULL DEFAULT '',
+          content text NOT NULL DEFAULT '',
+          cover_image text NOT NULL DEFAULT '',
+          category text NOT NULL DEFAULT 'Insights',
+          tags jsonb NOT NULL DEFAULT '[]'::jsonb,
+          author_id text NOT NULL DEFAULT '',
+          author_name text NOT NULL DEFAULT 'Tr3-G Innovations Media',
+          author_image text NOT NULL DEFAULT '/img/tr3-g.webp',
+          status text NOT NULL DEFAULT 'draft',
+          views_count integer NOT NULL DEFAULT 0,
+          upvotes integer NOT NULL DEFAULT 0,
+          downvotes integer NOT NULL DEFAULT 0,
+          published_at timestamptz,
+          created_at timestamptz NOT NULL,
+          updated_at timestamptz NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS blogs_status_idx ON blogs(status);
+        CREATE INDEX IF NOT EXISTS blogs_created_idx ON blogs(created_at DESC);
+        CREATE INDEX IF NOT EXISTS blogs_slug_idx ON blogs(slug);
+        CREATE TABLE IF NOT EXISTS blog_comments (
+          id text PRIMARY KEY,
+          blog_id text NOT NULL,
+          author_name text NOT NULL,
+          author_email text NOT NULL DEFAULT '',
+          content text NOT NULL,
+          status text NOT NULL DEFAULT 'approved',
+          created_at timestamptz NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS blog_comments_blog_id_idx ON blog_comments(blog_id, created_at DESC);
         CREATE INDEX IF NOT EXISTS content_type_active_sort_idx ON content(type, active, sort_order);
         CREATE INDEX IF NOT EXISTS applications_created_idx ON applications(created_at DESC);
         CREATE INDEX IF NOT EXISTS contacts_created_idx ON contacts(created_at DESC);
@@ -922,6 +1039,8 @@ function fromGallery(row: any): GalleryItem {
     is_public: row.is_public,
     file_size: row.file_size,
     mime_type: row.mime_type,
+    category: row.category || "General",
+    uploaded_by: row.uploaded_by || "",
     sort_order: row.sort_order,
     created_at: iso(row.created_at),
     updated_at: iso(row.updated_at),
@@ -947,7 +1066,7 @@ export async function createGalleryItem(data: Partial<GalleryItem>): Promise<Gal
   const now = new Date().toISOString()
   const id = idOf(data._id || data.id)
   const rows = await sql`
-    INSERT INTO gallery (id, title, description, media_url, media_type, public_id, is_public, file_size, mime_type, sort_order, created_at, updated_at)
+    INSERT INTO gallery (id, title, description, media_url, media_type, public_id, is_public, file_size, mime_type, category, uploaded_by, sort_order, created_at, updated_at)
     VALUES (
       ${id},
       ${data.title || "Untitled Media"},
@@ -958,6 +1077,8 @@ export async function createGalleryItem(data: Partial<GalleryItem>): Promise<Gal
       ${data.is_public !== false},
       ${Number(data.file_size || 0)},
       ${data.mime_type || ""},
+      ${data.category || "General"},
+      ${data.uploaded_by || ""},
       ${Number(data.sort_order || 0)},
       ${now},
       ${now}
@@ -975,25 +1096,7 @@ export async function updateGalleryItem(id: string, updates: Partial<GalleryItem
   delete values._id
   delete values.id
 
-  if ("current_address" in values && !("current_residence_address" in values)) {
-    values.current_residence_address = values.current_address
-  }
-  if ("current_state" in values && !("current_state_of_residence" in values)) {
-    values.current_state_of_residence = values.current_state
-  }
-  if ("current_lga" in values && !("current_lga_of_residence" in values)) {
-    values.current_lga_of_residence = values.current_lga
-  }
-  if ("passport" in values && !("passport_url" in values)) {
-    values.passport_url = values.passport
-  }
-  if ("id_card_front" in values && !("id_card_front_url" in values)) {
-    values.id_card_front_url = values.id_card_front
-  }
-  if ("id_card_back" in values && !("id_card_back_url" in values)) {
-    values.id_card_back_url = values.id_card_back
-  }
-  for (const key of ["title", "description", "media_url", "media_type", "public_id", "is_public", "file_size", "mime_type", "sort_order", "updated_at"]) {
+  for (const key of ["title", "description", "media_url", "media_type", "public_id", "is_public", "file_size", "mime_type", "category", "uploaded_by", "sort_order", "updated_at"]) {
     if (key in values) {
       await sql.unsafe(`UPDATE gallery SET ${key} = $1 WHERE id = $2`, [values[key] as any, id])
     }
@@ -1023,6 +1126,9 @@ function fromBioData(row: any): BioData {
     phone_number: row.phone_number,
     phone_number_2: row.phone_number_2,
     marital_status: row.marital_status,
+    relationship_status: row.relationship_status || "",
+    ethnicity: row.ethnicity || "",
+    religion: row.religion || "",
     date_of_birth: row.date_of_birth,
     gender: row.gender,
     passport_url: row.passport_url,
@@ -1168,7 +1274,7 @@ export async function createBioData(data: Partial<BioData>): Promise<BioData> {
   const rows = await sql`
     INSERT INTO biodata (
       id, staff_uid, first_name, last_name, other_name, email, phone_number, phone_number_2,
-      marital_status, date_of_birth, gender, passport_url, signature_url,
+      marital_status, relationship_status, ethnicity, religion, date_of_birth, gender, passport_url, signature_url,
       state_of_origin, lga_of_origin, current_state_of_residence, current_lga_of_residence,
       current_residence_address, country, disability,
       guarantor_1, guarantor_2,
@@ -1188,6 +1294,9 @@ export async function createBioData(data: Partial<BioData>): Promise<BioData> {
       ${data.phone_number || ""},
       ${data.phone_number_2 || ""},
       ${data.marital_status || "Single"},
+      ${data.relationship_status || ""},
+      ${data.ethnicity || ""},
+      ${data.religion || ""},
       ${data.date_of_birth || ""},
       ${data.gender || "Male"},
       ${data.passport_url || ""},
@@ -1259,7 +1368,7 @@ export async function updateBioData(id: string, updates: Partial<BioData>): Prom
 
   for (const key of [
     "first_name", "last_name", "other_name", "email", "phone_number", "phone_number_2",
-    "marital_status", "date_of_birth", "gender", "passport_url", "signature_url",
+    "marital_status", "relationship_status", "ethnicity", "religion", "date_of_birth", "gender", "passport_url", "signature_url",
     "state_of_origin", "lga_of_origin", "current_state_of_residence", "current_lga_of_residence",
     "current_residence_address", "country", "disability",
     "identification_nin", "id_card_front_url", "id_card_back_url",
@@ -1900,6 +2009,8 @@ export async function logAudit(entry: {
   return fromAuditLog(rows[0])
 }
 
+export const recordAuditLog = logAudit
+
 export async function getAuditLogs(filters?: {
   action?: string
   resource?: string
@@ -2064,6 +2175,478 @@ export async function setSystemConfig(key: string, value: any, description = "",
       updated_at = EXCLUDED.updated_at,
       updated_by = EXCLUDED.updated_by
   `
+}
+
+// ============================================================================
+// MEDIA STAFF CRUD
+// ============================================================================
+
+const DEFAULT_MEDIA_PERMISSIONS: MediaStaffPermissions = {
+  blog: { create: true, read: true, update: true, delete: false },
+  gallery: { create: true, read: true, update: true, delete: false },
+}
+
+function normalizeMediaPermissions(raw: any): MediaStaffPermissions {
+  let parsed = raw
+  if (typeof raw === "string") {
+    try {
+      parsed = JSON.parse(raw)
+    } catch {
+      parsed = {}
+    }
+  }
+  const blog = parsed?.blog || {}
+  const gallery = parsed?.gallery || {}
+  return {
+    blog: {
+      create: Boolean(blog.create),
+      read: blog.read !== false,
+      update: Boolean(blog.update),
+      delete: Boolean(blog.delete),
+    },
+    gallery: {
+      create: Boolean(gallery.create),
+      read: gallery.read !== false,
+      update: Boolean(gallery.update),
+      delete: Boolean(gallery.delete),
+    },
+  }
+}
+
+function fromMediaStaff(row: any): MediaStaff {
+  return {
+    _id: row.id,
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    password_hash: row.password_hash || "",
+    permissions: normalizeMediaPermissions(row.permissions),
+    active: row.active !== false,
+    created_at: iso(row.created_at),
+    updated_at: iso(row.updated_at),
+  }
+}
+
+export async function getMediaStaffList(): Promise<MediaStaff[]> {
+  await ready()
+  const rows = await sql`SELECT * FROM media_staff ORDER BY created_at DESC`
+  return rows.map(fromMediaStaff)
+}
+
+export async function getMediaStaffById(id: string): Promise<MediaStaff | null> {
+  await ready()
+  const rows = await sql`SELECT * FROM media_staff WHERE id = ${id} LIMIT 1`
+  return rows.length ? fromMediaStaff(rows[0]) : null
+}
+
+export async function getMediaStaffByEmail(email: string): Promise<MediaStaff | null> {
+  await ready()
+  const rows = await sql`SELECT * FROM media_staff WHERE lower(email) = ${email.trim().toLowerCase()} LIMIT 1`
+  return rows.length ? fromMediaStaff(rows[0]) : null
+}
+
+export async function createMediaStaff(data: {
+  name: string
+  email: string
+  password_hash?: string
+  permissions?: Partial<MediaStaffPermissions>
+  active?: boolean
+}): Promise<MediaStaff> {
+  await ready()
+  const now = new Date().toISOString()
+  const id = crypto.randomUUID()
+  const perms = normalizeMediaPermissions(data.permissions || DEFAULT_MEDIA_PERMISSIONS)
+  const rows = await sql`
+    INSERT INTO media_staff (id, name, email, password_hash, permissions, active, created_at, updated_at)
+    VALUES (
+      ${id},
+      ${data.name.trim()},
+      ${data.email.trim().toLowerCase()},
+      ${data.password_hash || ""},
+      ${sql.json(perms as any)},
+      ${data.active !== false},
+      ${now},
+      ${now}
+    )
+    RETURNING *
+  `
+  return fromMediaStaff(rows[0])
+}
+
+export async function updateMediaStaff(
+  id: string,
+  updates: Partial<{
+    name: string
+    email: string
+    password_hash: string
+    permissions: MediaStaffPermissions
+    active: boolean
+  }>
+): Promise<MediaStaff | null> {
+  await ready()
+  const existing = await getMediaStaffById(id)
+  if (!existing) return null
+  const now = new Date().toISOString()
+
+  if (updates.name !== undefined) {
+    await sql`UPDATE media_staff SET name = ${updates.name.trim()}, updated_at = ${now} WHERE id = ${id}`
+  }
+  if (updates.email !== undefined) {
+    await sql`UPDATE media_staff SET email = ${updates.email.trim().toLowerCase()}, updated_at = ${now} WHERE id = ${id}`
+  }
+  if (updates.password_hash !== undefined) {
+    await sql`UPDATE media_staff SET password_hash = ${updates.password_hash}, updated_at = ${now} WHERE id = ${id}`
+  }
+  if (updates.permissions !== undefined) {
+    const perms = normalizeMediaPermissions(updates.permissions)
+    await sql`UPDATE media_staff SET permissions = ${sql.json(perms as any)}, updated_at = ${now} WHERE id = ${id}`
+  }
+  if (updates.active !== undefined) {
+    await sql`UPDATE media_staff SET active = ${Boolean(updates.active)}, updated_at = ${now} WHERE id = ${id}`
+  }
+
+  return getMediaStaffById(id)
+}
+
+export async function deleteMediaStaff(id: string): Promise<boolean> {
+  await ready()
+  return (await sql`DELETE FROM media_staff WHERE id = ${id} RETURNING id`).length > 0
+}
+
+// ============================================================================
+// BLOG POSTS & COMMENTS CRUD
+// ============================================================================
+
+export const OFFICIAL_TR3G_LOGO = "/img/tr3-g.webp"
+export const DEFAULT_BLOG_AUTHOR = "Tr3-G Innovations Media"
+
+function slugifyTitle(title: string): string {
+  const base = title
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 72)
+  return base || `post-${Date.now()}`
+}
+
+function fromBlog(row: any): BlogPost {
+  let tags: string[] = []
+  if (Array.isArray(row.tags)) {
+    tags = row.tags.map(String)
+  } else if (typeof row.tags === "string") {
+    try {
+      const parsed = JSON.parse(row.tags)
+      if (Array.isArray(parsed)) tags = parsed.map(String)
+    } catch {
+      tags = []
+    }
+  }
+
+  // Always resolve author name to mapped media_staff name when author_id matches, otherwise stored/default
+  const resolvedAuthorName =
+    (row.mapped_author_name && String(row.mapped_author_name).trim()) ||
+    (row.author_name && String(row.author_name).trim()) ||
+    DEFAULT_BLOG_AUTHOR
+
+  return {
+    _id: row.id,
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    excerpt: row.excerpt || "",
+    content: row.content || "",
+    cover_image: row.cover_image || "",
+    category: row.category || "Insights",
+    tags,
+    author_id: row.author_id || "",
+    author_name: resolvedAuthorName,
+    // Official company logo is ALWAYS the author image irrespective of staff member
+    author_image: OFFICIAL_TR3G_LOGO,
+    status: (row.status || "draft") as BlogStatus,
+    views_count: Number(row.views_count || 0),
+    upvotes: Number(row.upvotes || 0),
+    downvotes: Number(row.downvotes || 0),
+    comments_count: Number(row.comments_count || 0),
+    published_at: row.published_at ? iso(row.published_at) : null,
+    created_at: iso(row.created_at),
+    updated_at: iso(row.updated_at),
+  }
+}
+
+export async function getBlogs(options?: { status?: string; includeAll?: boolean }): Promise<BlogPost[]> {
+  await ready()
+  if (options?.includeAll) {
+    if (options.status && options.status !== "all") {
+      const rows = await sql`
+        SELECT b.*, ms.name AS mapped_author_name,
+          (SELECT count(*)::int FROM blog_comments c WHERE c.blog_id = b.id AND c.status = 'approved') AS comments_count
+        FROM blogs b
+        LEFT JOIN media_staff ms ON ms.id = b.author_id
+        WHERE b.status = ${options.status}
+        ORDER BY COALESCE(b.published_at, b.created_at) DESC
+      `
+      return rows.map(fromBlog)
+    }
+    const rows = await sql`
+      SELECT b.*, ms.name AS mapped_author_name,
+        (SELECT count(*)::int FROM blog_comments c WHERE c.blog_id = b.id AND c.status = 'approved') AS comments_count
+      FROM blogs b
+      LEFT JOIN media_staff ms ON ms.id = b.author_id
+      ORDER BY b.created_at DESC
+    `
+    return rows.map(fromBlog)
+  }
+
+  const rows = await sql`
+    SELECT b.*, ms.name AS mapped_author_name,
+      (SELECT count(*)::int FROM blog_comments c WHERE c.blog_id = b.id AND c.status = 'approved') AS comments_count
+    FROM blogs b
+    LEFT JOIN media_staff ms ON ms.id = b.author_id
+    WHERE b.status = 'published'
+    ORDER BY COALESCE(b.published_at, b.created_at) DESC
+  `
+  return rows.map(fromBlog)
+}
+
+export async function getBlogByIdOrSlug(idOrSlug: string, includeUnpublished = false): Promise<BlogPost | null> {
+  await ready()
+  const rows = includeUnpublished
+    ? await sql`
+        SELECT b.*, ms.name AS mapped_author_name,
+          (SELECT count(*)::int FROM blog_comments c WHERE c.blog_id = b.id AND c.status = 'approved') AS comments_count
+        FROM blogs b
+        LEFT JOIN media_staff ms ON ms.id = b.author_id
+        WHERE b.id = ${idOrSlug} OR b.slug = ${idOrSlug}
+        LIMIT 1
+      `
+    : await sql`
+        SELECT b.*, ms.name AS mapped_author_name,
+          (SELECT count(*)::int FROM blog_comments c WHERE c.blog_id = b.id AND c.status = 'approved') AS comments_count
+        FROM blogs b
+        LEFT JOIN media_staff ms ON ms.id = b.author_id
+        WHERE (b.id = ${idOrSlug} OR b.slug = ${idOrSlug}) AND b.status = 'published'
+        LIMIT 1
+      `
+  return rows.length ? fromBlog(rows[0]) : null
+}
+
+export async function createBlog(data: Partial<BlogPost>): Promise<BlogPost> {
+  await ready()
+  const now = new Date().toISOString()
+  const id = idOf(data._id || data.id)
+  const title = (data.title || "Untitled Post").trim()
+  let slug = (data.slug || "").trim() || slugifyTitle(title)
+
+  // Ensure unique slug
+  const existingSlug = await sql`SELECT id FROM blogs WHERE slug = ${slug} LIMIT 1`
+  if (existingSlug.length > 0) {
+    slug = `${slug}-${Math.floor(1000 + Math.random() * 9000)}`
+  }
+
+  const status = (data.status || "draft") as BlogStatus
+  const publishedAt =
+    data.published_at !== undefined && data.published_at !== ""
+      ? data.published_at
+      : status === "published"
+      ? now
+      : null
+
+  const authorId = (data.author_id || "").trim()
+  let authorName = (data.author_name || "").trim() || DEFAULT_BLOG_AUTHOR
+  if (authorId) {
+    const ms = await getMediaStaffById(authorId)
+    if (ms) authorName = ms.name
+  }
+
+  const tags = Array.isArray(data.tags) ? data.tags : []
+
+  await sql`
+    INSERT INTO blogs (
+      id, slug, title, excerpt, content, cover_image, category, tags,
+      author_id, author_name, author_image, status,
+      views_count, upvotes, downvotes,
+      published_at, created_at, updated_at
+    ) VALUES (
+      ${id},
+      ${slug},
+      ${title},
+      ${data.excerpt || ""},
+      ${data.content || ""},
+      ${data.cover_image || ""},
+      ${data.category || "Insights"},
+      ${sql.json(tags as any)},
+      ${authorId},
+      ${authorName},
+      ${OFFICIAL_TR3G_LOGO},
+      ${status},
+      ${Number(data.views_count || 0)},
+      ${Number(data.upvotes || 0)},
+      ${Number(data.downvotes || 0)},
+      ${publishedAt},
+      ${data.created_at || now},
+      ${data.updated_at || now}
+    )
+  `
+  const created = await getBlogByIdOrSlug(id, true)
+  return created!
+}
+
+export async function updateBlog(id: string, updates: Partial<BlogPost>): Promise<BlogPost | null> {
+  await ready()
+  const existing = await getBlogByIdOrSlug(id, true)
+  if (!existing) return null
+  const now = updates.updated_at || new Date().toISOString()
+
+  const values: Record<string, any> = { ...updates, updated_at: now }
+  delete values._id
+  delete values.id
+  delete values.comments_count
+
+  // Always enforce official TR3-G logo as author image
+  values.author_image = OFFICIAL_TR3G_LOGO
+
+  if (values.author_id !== undefined) {
+    const aid = String(values.author_id || "").trim()
+    if (aid) {
+      const ms = await getMediaStaffById(aid)
+      values.author_name = ms ? ms.name : values.author_name || DEFAULT_BLOG_AUTHOR
+    } else {
+      values.author_name = values.author_name || DEFAULT_BLOG_AUTHOR
+    }
+  }
+
+  if (values.status === "published" && !existing.published_at && !values.published_at) {
+    values.published_at = now
+  }
+
+  const targetId = existing.id || existing._id || id
+  for (const key of [
+    "slug",
+    "title",
+    "excerpt",
+    "content",
+    "cover_image",
+    "category",
+    "author_id",
+    "author_name",
+    "author_image",
+    "status",
+    "views_count",
+    "upvotes",
+    "downvotes",
+    "published_at",
+    "created_at",
+    "updated_at",
+  ]) {
+    if (key in values) {
+      await sql.unsafe(`UPDATE blogs SET ${key} = $1 WHERE id = $2`, [values[key], targetId])
+    }
+  }
+
+  if ("tags" in values && Array.isArray(values.tags)) {
+    await sql`UPDATE blogs SET tags = ${sql.json(values.tags as any)} WHERE id = ${targetId}`
+  }
+
+  return getBlogByIdOrSlug(targetId, true)
+}
+
+export async function deleteBlog(id: string): Promise<boolean> {
+  await ready()
+  await sql`DELETE FROM blog_comments WHERE blog_id = ${id}`
+  return (await sql`DELETE FROM blogs WHERE id = ${id} RETURNING id`).length > 0
+}
+
+export async function incrementBlogViews(idOrSlug: string): Promise<number> {
+  await ready()
+  const rows = await sql`
+    UPDATE blogs
+    SET views_count = COALESCE(views_count, 0) + 1
+    WHERE id = ${idOrSlug} OR slug = ${idOrSlug}
+    RETURNING views_count
+  `
+  return Number(rows[0]?.views_count || 0)
+}
+
+export async function voteBlog(
+  idOrSlug: string,
+  direction: "up" | "down" | "remove",
+  previous?: "up" | "down" | null
+): Promise<{ upvotes: number; downvotes: number } | null> {
+  await ready()
+  let upDelta = 0
+  let downDelta = 0
+
+  if (previous === "up") upDelta -= 1
+  if (previous === "down") downDelta -= 1
+
+  if (direction === "up") upDelta += 1
+  if (direction === "down") downDelta += 1
+
+  const rows = await sql`
+    UPDATE blogs
+    SET
+      upvotes = GREATEST(0, COALESCE(upvotes, 0) + ${upDelta}),
+      downvotes = GREATEST(0, COALESCE(downvotes, 0) + ${downDelta})
+    WHERE id = ${idOrSlug} OR slug = ${idOrSlug}
+    RETURNING upvotes, downvotes
+  `
+  if (!rows.length) return null
+  return {
+    upvotes: Number(rows[0]?.upvotes || 0),
+    downvotes: Number(rows[0]?.downvotes || 0),
+  }
+}
+
+function fromBlogComment(row: any): BlogComment {
+  return {
+    _id: row.id,
+    id: row.id,
+    blog_id: row.blog_id,
+    author_name: row.author_name,
+    author_email: row.author_email || "",
+    content: row.content,
+    status: row.status || "approved",
+    created_at: iso(row.created_at),
+  }
+}
+
+export async function getBlogComments(blogId: string, includeAll = false): Promise<BlogComment[]> {
+  await ready()
+  const rows = includeAll
+    ? await sql`SELECT * FROM blog_comments WHERE blog_id = ${blogId} ORDER BY created_at DESC`
+    : await sql`SELECT * FROM blog_comments WHERE blog_id = ${blogId} AND status = 'approved' ORDER BY created_at DESC`
+  return rows.map(fromBlogComment)
+}
+
+export async function createBlogComment(data: {
+  blog_id: string
+  author_name: string
+  author_email?: string
+  content: string
+}): Promise<BlogComment> {
+  await ready()
+  const id = crypto.randomUUID()
+  const now = new Date().toISOString()
+  const rows = await sql`
+    INSERT INTO blog_comments (id, blog_id, author_name, author_email, content, status, created_at)
+    VALUES (
+      ${id},
+      ${data.blog_id},
+      ${data.author_name.trim()},
+      ${(data.author_email || "").trim()},
+      ${data.content.trim()},
+      'approved',
+      ${now}
+    )
+    RETURNING *
+  `
+  return fromBlogComment(rows[0])
+}
+
+export async function deleteBlogComment(commentId: string): Promise<boolean> {
+  await ready()
+  return (await sql`DELETE FROM blog_comments WHERE id = ${commentId} RETURNING id`).length > 0
 }
 
 export default { ready }

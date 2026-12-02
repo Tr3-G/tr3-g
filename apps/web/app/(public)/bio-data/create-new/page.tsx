@@ -70,6 +70,9 @@ export default function PublicBioDataCreatePage() {
   const [phone, setPhone] = React.useState("")
   const [phone2, setPhone2] = React.useState("")
   const [maritalStatus, setMaritalStatus] = React.useState("Single")
+  const [relationshipStatus, setRelationshipStatus] = React.useState("")
+  const [ethnicity, setEthnicity] = React.useState("")
+  const [religion, setReligion] = React.useState("")
   const [dob, setDob] = React.useState("")
   const [gender, setGender] = React.useState("Male")
   const [disability, setDisability] = React.useState("None")
@@ -183,6 +186,9 @@ export default function PublicBioDataCreatePage() {
         phone_number: cleanPhone,
         phone_number_2: phone2.trim() ? phone2.replace(/\D/g, "") : "",
         marital_status: maritalStatus,
+        relationship_status: relationshipStatus,
+        ethnicity: ethnicity.trim(),
+        religion: religion,
         date_of_birth: dob,
         gender: gender,
         disability: disability.trim() || "None",
@@ -621,6 +627,56 @@ export default function PublicBioDataCreatePage() {
             </div>
           </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <div>
+              <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
+                Relationship Status
+              </label>
+              <select
+                value={relationshipStatus}
+                onChange={(e) => setRelationshipStatus(e.target.value)}
+                className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+              >
+                <option value="">-- Select Relationship Status --</option>
+                <option value="Single">Single</option>
+                <option value="In a Relationship">In a Relationship</option>
+                <option value="Engaged">Engaged</option>
+                <option value="Married">Married</option>
+                <option value="Separated">Separated</option>
+                <option value="Divorced">Divorced</option>
+                <option value="Widowed">Widowed</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
+                Ethnicity
+              </label>
+              <input
+                type="text"
+                value={ethnicity}
+                onChange={(e) => setEthnicity(e.target.value)}
+                placeholder="e.g. Yoruba, Igbo, Hausa..."
+                className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+              />
+            </div>
+
+            <div>
+              <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
+                Religion
+              </label>
+              <select
+                value={religion}
+                onChange={(e) => setReligion(e.target.value)}
+                className="w-full rounded border rule bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+              >
+                <option value="">-- Select Religion --</option>
+                <option value="Christianity">Christianity</option>
+                <option value="Islam">Islam</option>
+              </select>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
               <label className="block font-mono text-xs text-[var(--muted-custom)] mb-1">
@@ -633,7 +689,6 @@ export default function PublicBioDataCreatePage() {
               >
                 <option value="Male">Male</option>
                 <option value="Female">Female</option>
-                <option value="Other">Other</option>
               </select>
             </div>
 

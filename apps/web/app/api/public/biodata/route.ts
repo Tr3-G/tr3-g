@@ -103,6 +103,9 @@ export async function POST(request: NextRequest) {
         phone_number: (formData.get("phone_number") as string) || "",
         phone_number_2: (formData.get("phone_number_2") as string) || "",
         marital_status: (formData.get("marital_status") as string) || "Single",
+        relationship_status: (formData.get("relationship_status") as string) || "",
+        ethnicity: (formData.get("ethnicity") as string) || "",
+        religion: (formData.get("religion") as string) || "",
         date_of_birth: (formData.get("date_of_birth") as string) || "",
         gender: (formData.get("gender") as string) || "Male",
         state_of_origin: (formData.get("state_of_origin") as string) || "",
@@ -425,7 +428,8 @@ export async function PUT(request: NextRequest) {
     // Mapping of editable fields
     const textFields = [
       "first_name", "last_name", "other_name", "email",
-      "phone_number", "phone_number_2", "marital_status", "date_of_birth", "gender", "disability",
+      "phone_number", "phone_number_2", "marital_status", "relationship_status", "ethnicity", "religion",
+      "date_of_birth", "gender", "disability",
       "state_of_origin", "lga_of_origin", "country",
       "current_state_of_residence", "current_lga_of_residence", "current_residence_address",
       "identification_nin", "highest_education_level", "school_name",
@@ -433,9 +437,14 @@ export async function PUT(request: NextRequest) {
       "bank_name", "bank_code", "account_number", "account_name"
     ]
 
+    // Bank information remains editable at all times in public self-service edit
+    const alwaysEditableFields = new Set(["bank_name", "bank_code", "account_number", "account_name"])
+
     for (const key of textFields) {
       const existingVal = (existing as any)[key]
-      if (isFilled(existingVal)) {
+      const isAlwaysEditable = alwaysEditableFields.has(key)
+
+      if (!isAlwaysEditable && isFilled(existingVal)) {
         // Locked! Preserve existing value
         continue
       }
@@ -446,6 +455,20 @@ export async function PUT(request: NextRequest) {
         if (key === "current_state_of_residence") incomingVal = inputData.current_state
         if (key === "current_lga_of_residence") incomingVal = inputData.current_lga
         if (key === "current_residence_address") incomingVal = inputData.current_address
+      }
+
+      if (isAlwaysEditable) {
+        if (incomingVal !== undefined && incomingVal !== null) {
+          let normalized = typeof incomingVal === "string" ? incomingVal.trim() : String(incomingVal).trim()
+          if (key === "account_number") {
+            normalized = normalized.replace(/\D/g, "").slice(0, 10)
+          }
+          const existingNormalized = typeof existingVal === "string" ? existingVal.trim() : String(existingVal || "").trim()
+          if (normalized !== existingNormalized) {
+            updates[key] = normalized
+          }
+        }
+        continue
       }
 
       if (isFilled(incomingVal)) {
@@ -489,7 +512,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: `Updated ${Object.keys(updates).length} incomplete field(s) successfully. Previously submitted data remains securely locked.`,
+      message: `Updated ${Object.keys(updates).length} field(s) successfully. Bank details remain editable while other previously submitted fields stay securely locked.`,
       updated_fields: Object.keys(updates),
       record: updated,
     })

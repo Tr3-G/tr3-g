@@ -1,14 +1,17 @@
 import Link from "next/link"
-import { ArrowUpRight, Shield, Terminal, CheckCircle2, Layers, Cpu, Code2 } from "lucide-react"
-import { getContentList } from "@/lib/db"
+import { ArrowUpRight, Shield, Terminal, CheckCircle2, Layers, Cpu, Code2, Eye, ThumbsUp } from "lucide-react"
+import { getContentList, getGalleryItems, getBlogs } from "@/lib/db"
+import { GalleryShowcase } from "@/components/gallery-showcase"
 
 export const dynamic = "force-dynamic"
 
 export default async function HomePage() {
-  const [services, solutions, partners] = await Promise.all([
+  const [services, solutions, partners, galleryItems, latestBlogs] = await Promise.all([
     getContentList("service"),
     getContentList("solution"),
     getContentList("partner"),
+    getGalleryItems(false).catch(() => []),
+    getBlogs({ includeAll: false }).catch(() => []),
   ])
 
   return (
@@ -217,6 +220,115 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* CONDITIONAL VISUAL GALLERY FEED (Hidden completely if gallery has no media) */}
+      {galleryItems.length > 0 && (
+        <section className="border-b rule py-20 bg-[var(--surface)]/30">
+          <div className="mx-auto max-w-7xl px-6 lg:px-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+              <div>
+                <p className="font-mono text-xs uppercase tracking-wide brass-text mb-3">
+                  Visual Feed & Showcase
+                </p>
+                <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
+                  Inside TR3-G Operations & Events
+                </h2>
+              </div>
+              <Link
+                href="/gallery"
+                className="font-mono text-xs brass-text hover:underline inline-flex items-center gap-1"
+              >
+                <span>Open full gallery</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <GalleryShowcase items={galleryItems} mode="feed" />
+          </div>
+        </section>
+      )}
+
+      {/* LATEST FROM TR3-G INNOVATIONS MEDIA BLOG */}
+      {latestBlogs.length > 0 && (
+        <section className="border-b rule py-20">
+          <div className="mx-auto max-w-7xl px-6 lg:px-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+              <div>
+                <p className="font-mono text-xs uppercase tracking-wide teal-text mb-3">
+                  TR3-G Innovations Media
+                </p>
+                <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
+                  Latest Editorial Dispatches
+                </h2>
+              </div>
+              <Link
+                href="/blog"
+                className="font-mono text-xs brass-text hover:underline inline-flex items-center gap-1"
+              >
+                <span>Read all blog posts</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {latestBlogs.slice(0, 3).map((post) => (
+                <Link
+                  key={post.id}
+                  href={`/blog/${post.slug || post.id}`}
+                  className="group flex flex-col overflow-hidden rounded-lg border rule bg-surface hover:border-[var(--brass)] transition-all"
+                >
+                  <div className="aspect-[16/10] w-full overflow-hidden bg-[var(--surface-2)] border-b rule">
+                    {post.cover_image ? (
+                      <img
+                        src={post.cover_image}
+                        alt={post.title}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center">
+                        <img src="/img/tr3-g.webp" alt="TR3-G" className="h-10 w-auto opacity-30" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <span className="font-mono text-[10px] uppercase tracking-wider brass-text">
+                        {post.category || "Insights"}
+                      </span>
+                      <h3 className="mt-1.5 font-display text-lg font-bold group-hover:text-[var(--brass)] transition-colors line-clamp-2">
+                        {post.title}
+                      </h3>
+                      {post.excerpt && (
+                        <p className="mt-2 text-xs muted-text line-clamp-2 leading-relaxed">
+                          {post.excerpt}
+                        </p>
+                      )}
+                    </div>
+                    <div className="mt-4 pt-3 border-t rule flex items-center justify-between font-mono text-[11px] muted-text">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <img
+                          src={post.author_image || "/img/tr3-g.webp"}
+                          alt="TR3-G Logo"
+                          className="h-5 w-5 rounded-full border rule object-contain bg-[var(--bg)] p-0.5 shrink-0"
+                        />
+                        <span className="truncate">{post.author_name}</span>
+                      </div>
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <span className="inline-flex items-center gap-1">
+                          <Eye className="h-3 w-3" /> {post.views_count}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-emerald-400">
+                          <ThumbsUp className="h-3 w-3" /> {post.upvotes}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* BOTTOM CTA */}
       <section className="py-24">

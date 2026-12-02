@@ -40,6 +40,9 @@ export default function AdminBioDataNewPage() {
   const [phone, setPhone] = React.useState("")
   const [phone2, setPhone2] = React.useState("")
   const [maritalStatus, setMaritalStatus] = React.useState("Single")
+  const [relationshipStatus, setRelationshipStatus] = React.useState("")
+  const [ethnicity, setEthnicity] = React.useState("")
+  const [religion, setReligion] = React.useState("")
   const [dob, setDob] = React.useState("")
   const [gender, setGender] = React.useState("Male")
   const [disability, setDisability] = React.useState("None")
@@ -202,6 +205,9 @@ export default function AdminBioDataNewPage() {
       fd.append("phone_number", cleanPhone)
       fd.append("phone_number_2", phone2.trim() ? phone2.replace(/\D/g, "") : "")
       fd.append("marital_status", maritalStatus)
+      fd.append("relationship_status", relationshipStatus)
+      fd.append("ethnicity", ethnicity.trim())
+      fd.append("religion", religion)
       fd.append("date_of_birth", dob)
       fd.append("gender", gender)
       fd.append("disability", disability.trim() || "None")
@@ -332,6 +338,9 @@ export default function AdminBioDataNewPage() {
                 setEmail("")
                 setPhone("")
                 setPhone2("")
+                setRelationshipStatus("")
+                setEthnicity("")
+                setReligion("")
                 setNin("")
                 setReference("")
                 setDesignation("")
@@ -539,11 +548,58 @@ export default function AdminBioDataNewPage() {
               >
                 <option value="Male">Male</option>
                 <option value="Female">Female</option>
-                <option value="Other">Other</option>
               </select>
             </div>
 
-            <div className="sm:col-span-2">
+            <div>
+              <label className="block text-[var(--muted-custom)] mb-1">
+                Relationship Status
+              </label>
+              <select
+                value={relationshipStatus}
+                onChange={(e) => setRelationshipStatus(e.target.value)}
+                className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
+              >
+                <option value="">-- Select Relationship Status --</option>
+                <option value="Single">Single</option>
+                <option value="In a Relationship">In a Relationship</option>
+                <option value="Engaged">Engaged</option>
+                <option value="Married">Married</option>
+                <option value="Separated">Separated</option>
+                <option value="Divorced">Divorced</option>
+                <option value="Widowed">Widowed</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[var(--muted-custom)] mb-1">
+                Ethnicity
+              </label>
+              <input
+                type="text"
+                value={ethnicity}
+                onChange={(e) => setEthnicity(e.target.value)}
+                placeholder="e.g. Yoruba, Igbo, Hausa..."
+                className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[var(--muted-custom)] mb-1">
+                Religion
+              </label>
+              <select
+                value={religion}
+                onChange={(e) => setReligion(e.target.value)}
+                className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2 text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
+              >
+                <option value="">-- Select Religion --</option>
+                <option value="Christianity">Christianity</option>
+                <option value="Islam">Islam</option>
+              </select>
+            </div>
+
+            <div className="sm:col-span-3">
               <label className="block text-[var(--muted-custom)] mb-1">
                 Disability / Special Needs (if any)
               </label>

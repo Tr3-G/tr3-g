@@ -6,11 +6,11 @@ import { usePathname } from "next/navigation"
 import { ArrowUpRight, Menu, X, Moon, Sun } from "lucide-react"
 import { useTheme } from "next-themes"
 
-const navLinks = [
+const baseNavLinks = [
   { href: "/", label: "Home" },
   { href: "/services", label: "Services" },
   { href: "/solutions", label: "Solutions" },
-  { href: "/stack", label: "Stack" },
+  { href: "/blog", label: "Blog" },
   { href: "/about", label: "About" },
   { href: "/team", label: "Team" },
   { href: "/partners", label: "Partners" },
@@ -18,11 +18,19 @@ const navLinks = [
   { href: "/contact", label: "Contact" },
 ]
 
-export function SiteHeader() {
+export function SiteHeader({ hasGallery = false }: { hasGallery?: boolean }) {
   const pathname = usePathname()
   const { resolvedTheme, setTheme } = useTheme()
   const [mounted, setMounted] = React.useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false)
+
+  const navLinks = React.useMemo(() => {
+    if (!hasGallery) return baseNavLinks
+    const copy = [...baseNavLinks]
+    // Insert Gallery right after Blog only when gallery has public media items
+    copy.splice(4, 0, { href: "/gallery", label: "Gallery" })
+    return copy
+  }, [hasGallery])
 
   React.useEffect(() => {
     setMounted(true)
