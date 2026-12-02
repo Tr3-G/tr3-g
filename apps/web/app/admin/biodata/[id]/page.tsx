@@ -64,7 +64,6 @@ interface BioDataRecord {
   phone_number: string
   phone_number_2?: string
   marital_status?: string
-  relationship_status?: string
   ethnicity?: string
   religion?: string
   date_of_birth?: string
@@ -566,13 +565,6 @@ export default function AdminBioDataDetailPage() {
               <span className="text-[var(--muted-custom)] block">Marital Status</span>
               <span className="font-semibold text-[var(--ink)]">
                 {record.marital_status || "Not specified"}
-              </span>
-            </div>
-
-            <div>
-              <span className="text-[var(--muted-custom)] block">Relationship Status</span>
-              <span className="font-semibold text-[var(--ink)]">
-                {record.relationship_status || "Not specified"}
               </span>
             </div>
 

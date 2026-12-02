@@ -242,7 +242,6 @@ export interface BioData {
   phone_number: string
   phone_number_2?: string
   marital_status: string
-  relationship_status?: string
   ethnicity?: string
   religion?: string
   date_of_birth: string
@@ -469,7 +468,6 @@ async function ensureSchema() {
           phone_number text NOT NULL,
           phone_number_2 text NOT NULL DEFAULT '',
           marital_status text NOT NULL DEFAULT 'Single',
-          relationship_status text NOT NULL DEFAULT '',
           ethnicity text NOT NULL DEFAULT '',
           religion text NOT NULL DEFAULT '',
           date_of_birth text NOT NULL,
@@ -612,7 +610,7 @@ async function ensureSchema() {
         ALTER TABLE contacts ALTER COLUMN id TYPE text USING id::text;
         ALTER TABLE content DROP CONSTRAINT IF EXISTS content_image_id_fkey;
         ALTER TABLE content DROP CONSTRAINT IF EXISTS content_document_id_fkey;
-        ALTER TABLE biodata ADD COLUMN IF NOT EXISTS relationship_status text NOT NULL DEFAULT '';
+        ALTER TABLE biodata DROP COLUMN IF EXISTS relationship_status;
         ALTER TABLE biodata ADD COLUMN IF NOT EXISTS ethnicity text NOT NULL DEFAULT '';
         ALTER TABLE biodata ADD COLUMN IF NOT EXISTS religion text NOT NULL DEFAULT '';
         ALTER TABLE gallery ADD COLUMN IF NOT EXISTS category text NOT NULL DEFAULT 'General';
@@ -1126,7 +1124,6 @@ function fromBioData(row: any): BioData {
     phone_number: row.phone_number,
     phone_number_2: row.phone_number_2,
     marital_status: row.marital_status,
-    relationship_status: row.relationship_status || "",
     ethnicity: row.ethnicity || "",
     religion: row.religion || "",
     date_of_birth: row.date_of_birth,
@@ -1274,7 +1271,7 @@ export async function createBioData(data: Partial<BioData>): Promise<BioData> {
   const rows = await sql`
     INSERT INTO biodata (
       id, staff_uid, first_name, last_name, other_name, email, phone_number, phone_number_2,
-      marital_status, relationship_status, ethnicity, religion, date_of_birth, gender, passport_url, signature_url,
+      marital_status, ethnicity, religion, date_of_birth, gender, passport_url, signature_url,
       state_of_origin, lga_of_origin, current_state_of_residence, current_lga_of_residence,
       current_residence_address, country, disability,
       guarantor_1, guarantor_2,
@@ -1294,7 +1291,6 @@ export async function createBioData(data: Partial<BioData>): Promise<BioData> {
       ${data.phone_number || ""},
       ${data.phone_number_2 || ""},
       ${data.marital_status || "Single"},
-      ${data.relationship_status || ""},
       ${data.ethnicity || ""},
       ${data.religion || ""},
       ${data.date_of_birth || ""},
@@ -1368,7 +1364,7 @@ export async function updateBioData(id: string, updates: Partial<BioData>): Prom
 
   for (const key of [
     "first_name", "last_name", "other_name", "email", "phone_number", "phone_number_2",
-    "marital_status", "relationship_status", "ethnicity", "religion", "date_of_birth", "gender", "passport_url", "signature_url",
+    "marital_status", "ethnicity", "religion", "date_of_birth", "gender", "passport_url", "signature_url",
     "state_of_origin", "lga_of_origin", "current_state_of_residence", "current_lga_of_residence",
     "current_residence_address", "country", "disability",
     "identification_nin", "id_card_front_url", "id_card_back_url",

@@ -73,7 +73,6 @@ function BioDataEditContent() {
     phone_number: "",
     phone_number_2: "",
     marital_status: "Single",
-    relationship_status: "",
     ethnicity: "",
     religion: "",
     date_of_birth: "",
@@ -157,7 +156,6 @@ function BioDataEditContent() {
         phone_number: rec.phone_number || "",
         phone_number_2: rec.phone_number_2 || "",
         marital_status: rec.marital_status || "Single",
-        relationship_status: rec.relationship_status || "",
         ethnicity: rec.ethnicity || "",
         religion: rec.religion || "",
         date_of_birth: rec.date_of_birth || "",
@@ -833,42 +831,7 @@ function BioDataEditContent() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
-                {/* Relationship Status */}
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-[var(--muted-custom)]">Relationship Status</label>
-                    {lockedFields.relationship_status ? (
-                      <span className="flex items-center gap-1 text-[10px] text-amber-400">
-                        <Lock className="h-2.5 w-2.5" /> Locked
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-1 text-[10px] text-emerald-400">
-                        <Unlock className="h-2.5 w-2.5" /> Editable
-                      </span>
-                    )}
-                  </div>
-                  <select
-                    disabled={lockedFields.relationship_status}
-                    value={formData.relationship_status}
-                    onChange={(e) => setFormData({ ...formData, relationship_status: e.target.value })}
-                    className={`w-full rounded-md border px-3 py-2 text-xs transition-colors ${
-                      lockedFields.relationship_status
-                        ? "border-zinc-800 bg-zinc-900/60 text-zinc-400 cursor-not-allowed"
-                        : "rule bg-[var(--surface-2)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
-                    }`}
-                  >
-                    <option value="">Select Relationship Status</option>
-                    <option value="Single">Single</option>
-                    <option value="In a Relationship">In a Relationship</option>
-                    <option value="Engaged">Engaged</option>
-                    <option value="Married">Married</option>
-                    <option value="Separated">Separated</option>
-                    <option value="Divorced">Divorced</option>
-                    <option value="Widowed">Widowed</option>
-                  </select>
-                </div>
-
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 font-mono text-xs">
                 {/* Ethnicity */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
