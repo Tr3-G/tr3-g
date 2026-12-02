@@ -38,7 +38,6 @@ interface BioDataRecord {
   phone_number: string
   phone_number_2?: string
   marital_status?: string
-  relationship_status?: string
   ethnicity?: string
   religion?: string
   date_of_birth?: string
@@ -283,7 +282,6 @@ export default function AdminBioDataListPage() {
       "Workstation",
       "Smart ID Issued",
       "Marital Status",
-      "Relationship Status",
       "Ethnicity",
       "Religion",
       "Date of Birth",
@@ -339,7 +337,6 @@ export default function AdminBioDataListPage() {
       item.workstation || "",
       item.idcard ? "Issued" : "Pending",
       item.marital_status || "",
-      item.relationship_status || "",
       item.ethnicity || "",
       item.religion || "",
       item.date_of_birth || "",
