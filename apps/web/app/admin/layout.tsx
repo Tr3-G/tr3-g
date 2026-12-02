@@ -28,6 +28,8 @@ import {
   Moon,
   Globe,
   Sliders,
+  BookOpen,
+  UserCog,
 } from "lucide-react"
 import { AdminAuthProvider, useAdminAuth } from "@/hooks/use-admin-auth"
 import { useTheme } from "next-themes"
@@ -36,7 +38,9 @@ const navItems = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/admin/services", label: "Services", icon: Briefcase },
   { href: "/admin/solutions", label: "Solutions", icon: Cpu },
+  { href: "/admin/blogs", label: "Blogs", icon: BookOpen },
   { href: "/admin/gallery", label: "Gallery", icon: Images },
+  { href: "/admin/media-staff", label: "Media Staff", icon: UserCog },
   { href: "/admin/team", label: "Team", icon: Users },
   { href: "/admin/partners", label: "Partners", icon: Handshake },
   { href: "/admin/careers", label: "Careers", icon: GraduationCap },

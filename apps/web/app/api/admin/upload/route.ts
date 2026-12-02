@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
 
     const folder = (formData.get("folder") as string) || "tr3g"
     let resourceType: "image" | "video" | "raw" | "auto" = "auto"
-    if (mime.startsWith("video/")) {
+    if (mime.startsWith("video/") || mime.startsWith("audio/")) {
       resourceType = "video"
     } else if (mime.startsWith("image/")) {
       resourceType = "image"

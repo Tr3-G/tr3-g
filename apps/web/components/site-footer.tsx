@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { Mail, Phone } from "lucide-react"
 
-export function SiteFooter() {
+export function SiteFooter({ hasGallery = false }: { hasGallery?: boolean }) {
   const currentYear = new Date().getFullYear()
 
   return (
@@ -34,6 +34,10 @@ export function SiteFooter() {
               <li><Link href="/" className="hover:text-[var(--ink)] transition">Home interface</Link></li>
               <li><Link href="/services" className="hover:text-[var(--ink)] transition">Core services</Link></li>
               <li><Link href="/solutions" className="hover:text-[var(--ink)] transition">Digital solutions</Link></li>
+              <li><Link href="/blog" className="hover:text-[var(--ink)] transition">Media & Blog</Link></li>
+              {hasGallery && (
+                <li><Link href="/gallery" className="hover:text-[var(--ink)] transition">Visual gallery</Link></li>
+              )}
               <li><Link href="/stack" className="hover:text-[var(--ink)] transition">Technology stack</Link></li>
               <li><Link href="/about" className="hover:text-[var(--ink)] transition">Identity story</Link></li>
               <li><Link href="/sitemap" className="hover:text-[var(--ink)] transition">Directory sitemap</Link></li>

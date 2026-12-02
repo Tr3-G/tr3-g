@@ -73,6 +73,9 @@ function BioDataEditContent() {
     phone_number: "",
     phone_number_2: "",
     marital_status: "Single",
+    relationship_status: "",
+    ethnicity: "",
+    religion: "",
     date_of_birth: "",
     gender: "Male",
     disability: "None",
@@ -154,6 +157,9 @@ function BioDataEditContent() {
         phone_number: rec.phone_number || "",
         phone_number_2: rec.phone_number_2 || "",
         marital_status: rec.marital_status || "Single",
+        relationship_status: rec.relationship_status || "",
+        ethnicity: rec.ethnicity || "",
+        religion: rec.religion || "",
         date_of_birth: rec.date_of_birth || "",
         gender: rec.gender || "Male",
         disability: rec.disability || "None",
@@ -181,10 +187,11 @@ function BioDataEditContent() {
       }
       setFormData(initialForm)
 
-      // Identify and lock all previously filled fields
+      // Identify and lock all previously filled fields (except bank details, which remain always editable)
+      const alwaysEditable = new Set(["bank_name", "bank_code", "account_number", "account_name"])
       const locked: Record<string, boolean> = {}
       for (const [k, v] of Object.entries(initialForm)) {
-        locked[k] = isValuePresent(v)
+        locked[k] = alwaysEditable.has(k) ? false : isValuePresent(v)
       }
 
       // Also lock file fields if already uploaded
@@ -294,9 +301,12 @@ function BioDataEditContent() {
         id: record.id,
       }
 
-      // Add only unlocked fields that have values
+      // Add unlocked fields that have values, plus always-editable bank fields
+      const alwaysEditable = new Set(["bank_name", "bank_code", "account_number", "account_name"])
       for (const [key, val] of Object.entries(formData)) {
-        if (!lockedFields[key] && isValuePresent(val)) {
+        if (alwaysEditable.has(key)) {
+          payload[key] = typeof val === "string" ? val.trim() : val
+        } else if (!lockedFields[key] && isValuePresent(val)) {
           payload[key] = val
         }
       }
@@ -432,7 +442,7 @@ function BioDataEditContent() {
           <div className="mt-4 rounded-lg border border-[var(--brass)]/30 bg-[var(--brass)]/5 p-3.5 flex items-start gap-3 text-xs font-mono">
             <Lock className="h-4 w-4 text-[var(--brass)] shrink-0 mt-0.5" />
             <p className="text-[var(--muted-custom)] leading-relaxed">
-              <strong className="text-[var(--ink)]">Data Integrity & Lock Policy:</strong> Any fields previously verified and submitted are locked in read-only mode to maintain institutional compliance. Only incomplete or blank fields can be edited and submitted.
+              <strong className="text-[var(--ink)]">Data Integrity & Lock Policy:</strong> Any fields previously verified and submitted are locked in read-only mode to maintain institutional compliance. Incomplete fields and your <strong className="text-emerald-400">Bank Settlement & Payroll Details</strong> can be edited and updated at any time.
             </p>
           </div>
         </div>
@@ -819,6 +829,102 @@ function BioDataEditContent() {
                     <option value="Married">Married</option>
                     <option value="Divorced">Divorced</option>
                     <option value="Widowed">Widowed</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
+                {/* Relationship Status */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[var(--muted-custom)]">Relationship Status</label>
+                    {lockedFields.relationship_status ? (
+                      <span className="flex items-center gap-1 text-[10px] text-amber-400">
+                        <Lock className="h-2.5 w-2.5" /> Locked
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-1 text-[10px] text-emerald-400">
+                        <Unlock className="h-2.5 w-2.5" /> Editable
+                      </span>
+                    )}
+                  </div>
+                  <select
+                    disabled={lockedFields.relationship_status}
+                    value={formData.relationship_status}
+                    onChange={(e) => setFormData({ ...formData, relationship_status: e.target.value })}
+                    className={`w-full rounded-md border px-3 py-2 text-xs transition-colors ${
+                      lockedFields.relationship_status
+                        ? "border-zinc-800 bg-zinc-900/60 text-zinc-400 cursor-not-allowed"
+                        : "rule bg-[var(--surface-2)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
+                    }`}
+                  >
+                    <option value="">Select Relationship Status</option>
+                    <option value="Single">Single</option>
+                    <option value="In a Relationship">In a Relationship</option>
+                    <option value="Engaged">Engaged</option>
+                    <option value="Married">Married</option>
+                    <option value="Separated">Separated</option>
+                    <option value="Divorced">Divorced</option>
+                    <option value="Widowed">Widowed</option>
+                  </select>
+                </div>
+
+                {/* Ethnicity */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[var(--muted-custom)]">Ethnicity</label>
+                    {lockedFields.ethnicity ? (
+                      <span className="flex items-center gap-1 text-[10px] text-amber-400">
+                        <Lock className="h-2.5 w-2.5" /> Locked
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-1 text-[10px] text-emerald-400">
+                        <Unlock className="h-2.5 w-2.5" /> Editable
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    disabled={lockedFields.ethnicity}
+                    readOnly={lockedFields.ethnicity}
+                    value={formData.ethnicity}
+                    onChange={(e) => setFormData({ ...formData, ethnicity: e.target.value })}
+                    placeholder={lockedFields.ethnicity ? "" : "e.g. Yoruba, Igbo, Hausa..."}
+                    className={`w-full rounded-md border px-3 py-2 text-xs transition-colors ${
+                      lockedFields.ethnicity
+                        ? "border-zinc-800 bg-zinc-900/60 text-zinc-400 cursor-not-allowed"
+                        : "rule bg-[var(--surface-2)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
+                    }`}
+                  />
+                </div>
+
+                {/* Religion */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[var(--muted-custom)]">Religion</label>
+                    {lockedFields.religion ? (
+                      <span className="flex items-center gap-1 text-[10px] text-amber-400">
+                        <Lock className="h-2.5 w-2.5" /> Locked
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-1 text-[10px] text-emerald-400">
+                        <Unlock className="h-2.5 w-2.5" /> Editable
+                      </span>
+                    )}
+                  </div>
+                  <select
+                    disabled={lockedFields.religion}
+                    value={formData.religion}
+                    onChange={(e) => setFormData({ ...formData, religion: e.target.value })}
+                    className={`w-full rounded-md border px-3 py-2 text-xs transition-colors ${
+                      lockedFields.religion
+                        ? "border-zinc-800 bg-zinc-900/60 text-zinc-400 cursor-not-allowed"
+                        : "rule bg-[var(--surface-2)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
+                    }`}
+                  >
+                    <option value="">Select Religion</option>
+                    <option value="Christianity">Christianity</option>
+                    <option value="Islam">Islam</option>
                   </select>
                 </div>
               </div>
@@ -1359,11 +1465,16 @@ function BioDataEditContent() {
 
             {/* Section 5: Bank & Settlement Information */}
             <div className="rounded-xl border rule bg-[var(--surface)] p-6 shadow-sm space-y-4">
-              <div className="flex items-center gap-2 border-b rule pb-3">
-                <Landmark className="h-4 w-4 text-[var(--brass)]" />
-                <h3 className="font-heading text-sm font-semibold uppercase tracking-wider text-[var(--ink)]">
-                  5. Bank Settlement & Payroll Details
-                </h3>
+              <div className="flex items-center justify-between gap-2 border-b rule pb-3">
+                <div className="flex items-center gap-2">
+                  <Landmark className="h-4 w-4 text-[var(--brass)]" />
+                  <h3 className="font-heading text-sm font-semibold uppercase tracking-wider text-[var(--ink)]">
+                    5. Bank Settlement & Payroll Details
+                  </h3>
+                </div>
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] text-emerald-400">
+                  <Unlock className="h-2.5 w-2.5" /> Always Editable
+                </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
@@ -1371,65 +1482,40 @@ function BioDataEditContent() {
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-[var(--muted-custom)]">Bank Name</label>
-                    {lockedFields.bank_name ? (
-                      <span className="flex items-center gap-1 text-[10px] text-amber-400">
-                        <Lock className="h-2.5 w-2.5" /> Locked
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-1 text-[10px] text-emerald-400">
-                        <Unlock className="h-2.5 w-2.5" /> Editable
-                      </span>
-                    )}
+                    <span className="flex items-center gap-1 text-[10px] text-emerald-400">
+                      <Unlock className="h-2.5 w-2.5" /> Editable
+                    </span>
                   </div>
-                  {lockedFields.bank_name ? (
-                    <input
-                      type="text"
-                      disabled
-                      readOnly
-                      value={formData.bank_name}
-                      className="w-full rounded-md border border-zinc-800 bg-zinc-900/60 text-zinc-400 px-3 py-2 text-xs cursor-not-allowed"
-                    />
-                  ) : (
-                    <select
-                      value={formData.bank_name}
-                      onChange={handleBankChange}
-                      className="w-full rounded-md border rule bg-[var(--surface-2)] text-[var(--ink)] px-3 py-2 text-xs focus:border-[var(--brass)] outline-none"
-                    >
-                      <option value="">Select Financial Institution</option>
-                      {NIGERIAN_BANKS.map((b) => (
-                        <option key={b.name} value={b.name}>{b.name}</option>
-                      ))}
-                    </select>
-                  )}
+                  <select
+                    value={formData.bank_name}
+                    onChange={handleBankChange}
+                    className="w-full rounded-md border rule bg-[var(--surface-2)] text-[var(--ink)] px-3 py-2 text-xs focus:border-[var(--brass)] outline-none"
+                  >
+                    <option value="">Select Financial Institution</option>
+                    {formData.bank_name && !NIGERIAN_BANKS.some((b) => b.name === formData.bank_name) && (
+                      <option value={formData.bank_name}>{formData.bank_name}</option>
+                    )}
+                    {NIGERIAN_BANKS.map((b) => (
+                      <option key={b.name} value={b.name}>{b.name}</option>
+                    ))}
+                  </select>
                 </div>
 
                 {/* Account Number */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-[var(--muted-custom)]">NUBAN Account Number</label>
-                    {lockedFields.account_number ? (
-                      <span className="flex items-center gap-1 text-[10px] text-amber-400">
-                        <Lock className="h-2.5 w-2.5" /> Locked
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-1 text-[10px] text-emerald-400">
-                        <Unlock className="h-2.5 w-2.5" /> Editable
-                      </span>
-                    )}
+                    <span className="flex items-center gap-1 text-[10px] text-emerald-400">
+                      <Unlock className="h-2.5 w-2.5" /> Editable
+                    </span>
                   </div>
                   <input
                     type="text"
                     maxLength={10}
-                    disabled={lockedFields.account_number}
-                    readOnly={lockedFields.account_number}
                     value={formData.account_number}
                     onChange={(e) => setFormData({ ...formData, account_number: e.target.value.replace(/\D/g, "").slice(0, 10) })}
-                    placeholder={lockedFields.account_number ? "" : "10-digit NUBAN"}
-                    className={`w-full rounded-md border px-3 py-2 text-xs tracking-widest transition-colors ${
-                      lockedFields.account_number
-                        ? "border-zinc-800 bg-zinc-900/60 text-zinc-400 cursor-not-allowed"
-                        : "rule bg-[var(--surface-2)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
-                    }`}
+                    placeholder="10-digit NUBAN"
+                    className="w-full rounded-md border rule bg-[var(--surface-2)] text-[var(--ink)] px-3 py-2 text-xs tracking-widest transition-colors focus:border-[var(--brass)] outline-none"
                   />
                 </div>
 
@@ -1437,28 +1523,16 @@ function BioDataEditContent() {
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-[var(--muted-custom)]">Account Beneficiary Name</label>
-                    {lockedFields.account_name ? (
-                      <span className="flex items-center gap-1 text-[10px] text-amber-400">
-                        <Lock className="h-2.5 w-2.5" /> Locked
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-1 text-[10px] text-emerald-400">
-                        <Unlock className="h-2.5 w-2.5" /> Editable
-                      </span>
-                    )}
+                    <span className="flex items-center gap-1 text-[10px] text-emerald-400">
+                      <Unlock className="h-2.5 w-2.5" /> Editable
+                    </span>
                   </div>
                   <input
                     type="text"
-                    disabled={lockedFields.account_name}
-                    readOnly={lockedFields.account_name}
                     value={formData.account_name}
                     onChange={(e) => setFormData({ ...formData, account_name: e.target.value })}
-                    placeholder={lockedFields.account_name ? "" : "Exact account legal name"}
-                    className={`w-full rounded-md border px-3 py-2 text-xs transition-colors ${
-                      lockedFields.account_name
-                        ? "border-zinc-800 bg-zinc-900/60 text-zinc-400 cursor-not-allowed"
-                        : "rule bg-[var(--surface-2)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
-                    }`}
+                    placeholder="Exact account legal name"
+                    className="w-full rounded-md border rule bg-[var(--surface-2)] text-[var(--ink)] px-3 py-2 text-xs transition-colors focus:border-[var(--brass)] outline-none"
                   />
                 </div>
               </div>

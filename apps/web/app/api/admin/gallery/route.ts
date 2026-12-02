@@ -36,6 +36,8 @@ export async function POST(request: NextRequest) {
       description: body.description?.trim() || "",
       media_url: body.media_url,
       media_type: body.media_type === "video" ? "video" : "image",
+      category: body.category?.trim() || "General",
+      uploaded_by: user.full_name || user.username,
       public_id: body.public_id || null,
       is_public: body.is_public !== false,
       file_size: Number(body.file_size || 0),
