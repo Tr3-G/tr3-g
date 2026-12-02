@@ -27,6 +27,7 @@ export default function AdminNewGalleryPage() {
     description: "",
     media_url: "",
     media_type: "image" as "image" | "video",
+    category: "General",
     is_public: true,
     sort_order: 0,
   })
@@ -115,6 +116,7 @@ export default function AdminNewGalleryPage() {
         description: form.description.trim(),
         media_url: form.media_url.trim(),
         media_type: form.media_type,
+        category: form.category.trim() || "General",
         is_public: form.is_public,
         sort_order: Number(form.sort_order) || 0,
       }
@@ -334,16 +336,30 @@ export default function AdminNewGalleryPage() {
             {/* Media Type */}
             <div>
               <label className="block font-mono text-xs text-[var(--ink)] mb-2 font-semibold">
-                Media Classification
+                Media Type (Picture or Video) *
               </label>
               <select
                 value={form.media_type}
                 onChange={(e) => setForm({ ...form, media_type: e.target.value as "image" | "video" })}
                 className="w-full rounded-md border rule bg-[var(--surface-2)] px-3.5 py-2.5 font-mono text-xs text-[var(--ink)] focus:border-[var(--brass)] focus:outline-none"
               >
-                <option value="image">Still Image (PNG, JPG, WEBP)</option>
-                <option value="video">Motion Video (MP4, WebM)</option>
+                <option value="image">Picture / Image (PNG, JPG, WEBP)</option>
+                <option value="video">Video (MP4, WebM)</option>
               </select>
+            </div>
+
+            {/* Category */}
+            <div className="md:col-span-2">
+              <label className="block font-mono text-xs text-[var(--ink)] mb-2 font-semibold">
+                Gallery Category
+              </label>
+              <input
+                type="text"
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                placeholder="e.g. Events, Operations, Launches, Engineering, General"
+                className="w-full rounded-md border rule bg-[var(--surface-2)] px-3.5 py-2.5 font-mono text-xs text-[var(--ink)] placeholder:text-[var(--muted-custom)] focus:border-[var(--brass)] focus:outline-none"
+              />
             </div>
           </div>
 

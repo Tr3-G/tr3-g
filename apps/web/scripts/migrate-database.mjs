@@ -159,6 +159,9 @@ async function runMigration() {
       phone_number text NOT NULL,
       phone_number_2 text NOT NULL DEFAULT '',
       marital_status text NOT NULL DEFAULT 'Single',
+      relationship_status text NOT NULL DEFAULT '',
+      ethnicity text NOT NULL DEFAULT '',
+      religion text NOT NULL DEFAULT '',
       date_of_birth text NOT NULL,
       gender text NOT NULL DEFAULT 'Male',
       passport_url text NOT NULL DEFAULT '',
@@ -357,6 +360,63 @@ async function runMigration() {
     ALTER TABLE biodata ADD COLUMN IF NOT EXISTS bank_code text NOT NULL DEFAULT '';
     ALTER TABLE biodata ADD COLUMN IF NOT EXISTS account_number text NOT NULL DEFAULT '';
     ALTER TABLE biodata ADD COLUMN IF NOT EXISTS account_name text NOT NULL DEFAULT '';
+    ALTER TABLE biodata ADD COLUMN IF NOT EXISTS relationship_status text NOT NULL DEFAULT '';
+    ALTER TABLE biodata ADD COLUMN IF NOT EXISTS ethnicity text NOT NULL DEFAULT '';
+    ALTER TABLE biodata ADD COLUMN IF NOT EXISTS religion text NOT NULL DEFAULT '';
+
+    -- Gallery Categories & Uploader Metadata
+    ALTER TABLE gallery ADD COLUMN IF NOT EXISTS category text NOT NULL DEFAULT 'General';
+    ALTER TABLE gallery ADD COLUMN IF NOT EXISTS uploaded_by text NOT NULL DEFAULT '';
+
+    -- 14. Media Staff (Dedicated Media Portal Personnel & Granular CRUD Permissions)
+    CREATE TABLE IF NOT EXISTS media_staff (
+      id text PRIMARY KEY,
+      name text NOT NULL,
+      email text NOT NULL UNIQUE,
+      password_hash text NOT NULL DEFAULT '',
+      permissions jsonb NOT NULL DEFAULT '{"blog":{"create":true,"read":true,"update":true,"delete":false},"gallery":{"create":true,"read":true,"update":true,"delete":false}}'::jsonb,
+      active boolean NOT NULL DEFAULT true,
+      created_at timestamptz NOT NULL,
+      updated_at timestamptz NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS media_staff_email_idx ON media_staff(lower(email));
+
+    -- 15. Editorial Blog Articles
+    CREATE TABLE IF NOT EXISTS blogs (
+      id text PRIMARY KEY,
+      slug text NOT NULL UNIQUE,
+      title text NOT NULL,
+      excerpt text NOT NULL DEFAULT '',
+      content text NOT NULL DEFAULT '',
+      cover_image text NOT NULL DEFAULT '',
+      category text NOT NULL DEFAULT 'Insights',
+      tags jsonb NOT NULL DEFAULT '[]'::jsonb,
+      author_id text NOT NULL DEFAULT '',
+      author_name text NOT NULL DEFAULT 'Tr3-G Innovations Media',
+      author_image text NOT NULL DEFAULT '/img/tr3-g.webp',
+      status text NOT NULL DEFAULT 'draft',
+      views_count integer NOT NULL DEFAULT 0,
+      upvotes integer NOT NULL DEFAULT 0,
+      downvotes integer NOT NULL DEFAULT 0,
+      published_at timestamptz,
+      created_at timestamptz NOT NULL,
+      updated_at timestamptz NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS blogs_status_idx ON blogs(status);
+    CREATE INDEX IF NOT EXISTS blogs_created_idx ON blogs(created_at DESC);
+    CREATE INDEX IF NOT EXISTS blogs_slug_idx ON blogs(slug);
+
+    -- 16. Blog Comments
+    CREATE TABLE IF NOT EXISTS blog_comments (
+      id text PRIMARY KEY,
+      blog_id text NOT NULL,
+      author_name text NOT NULL,
+      author_email text NOT NULL DEFAULT '',
+      content text NOT NULL,
+      status text NOT NULL DEFAULT 'approved',
+      created_at timestamptz NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS blog_comments_blog_id_idx ON blog_comments(blog_id, created_at DESC);
   `)
 
   console.log("✅ DDL schema execution finished successfully.\n")

@@ -32,6 +32,9 @@ export interface BioDataRecord {
   phone_number: string
   phone_number_2?: string
   marital_status?: string
+  relationship_status?: string
+  ethnicity?: string
+  religion?: string
   date_of_birth?: string
   gender?: string
   disability?: string
@@ -288,19 +291,37 @@ export function DossierDocument({ record }: { record: BioDataRecord }) {
                   <td className="py-1 px-3 font-semibold text-slate-800">
                     {record.marital_status || "Single"}
                   </td>
-                  <td className="py-1 px-3 text-slate-500 font-medium">Special Needs / Disability:</td>
+                  <td className="py-1 px-3 text-slate-500 font-medium">Relationship Status:</td>
                   <td className="py-1 px-3 font-semibold text-slate-800">
-                    {record.disability || "None"}
+                    {record.relationship_status || "Not specified"}
                   </td>
                 </tr>
 
                 <tr className="border-b border-slate-200 bg-white">
+                  <td className="py-1 px-3 text-slate-500 font-medium">Ethnicity:</td>
+                  <td className="py-1 px-3 font-semibold text-slate-800">
+                    {record.ethnicity || "Not specified"}
+                  </td>
+                  <td className="py-1 px-3 text-slate-500 font-medium">Religion:</td>
+                  <td className="py-1 px-3 font-semibold text-slate-800">
+                    {record.religion || "Not specified"}
+                  </td>
+                </tr>
+
+                <tr className="border-b border-slate-200 bg-slate-50/50">
+                  <td className="py-1 px-3 text-slate-500 font-medium">Special Needs / Disability:</td>
+                  <td className="py-1 px-3 font-semibold text-slate-800">
+                    {record.disability || "None"}
+                  </td>
                   <td className="py-1 px-3 text-slate-500 font-medium">Nationality:</td>
                   <td className="py-1 px-3 font-semibold text-slate-800">
                     {record.country || "Nigeria"}
                   </td>
+                </tr>
+
+                <tr className="border-b border-slate-200 bg-white">
                   <td className="py-1 px-3 text-slate-500 font-medium">State / LGA of Origin:</td>
-                  <td className="py-1 px-3 font-semibold text-slate-800">
+                  <td className="py-1 px-3 font-semibold text-slate-800" colSpan={3}>
                     {record.state_of_origin || "N/A"}{record.lga_of_origin ? ` (${record.lga_of_origin})` : ""}
                   </td>
                 </tr>

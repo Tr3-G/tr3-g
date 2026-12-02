@@ -6,7 +6,7 @@ import { Shield, KeyRound, User, ArrowRight } from "lucide-react"
 
 export default function AdminLoginPage() {
   const router = useRouter()
-  const [username, setUsername] = React.useState("cto@tr3-g.com.ng")
+  const [username, setUsername] = React.useState("")
   const [password, setPassword] = React.useState("")
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState("")
