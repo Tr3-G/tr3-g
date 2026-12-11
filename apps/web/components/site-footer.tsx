@@ -57,6 +57,7 @@ export function SiteFooter({ hasGallery = false }: { hasGallery?: boolean }) {
               <li><Link href="/careers" className="hover:text-[var(--ink)] transition">Career portals</Link></li>
               <li><Link href="/attendance" className="hover:text-[var(--ink)] transition">Staff Attendance</Link></li>
               <li><Link href="/reports/submit" className="hover:text-[var(--ink)] transition">Staff Reporting</Link></li>
+              <li><Link href="/asset-request" className="hover:text-[var(--ink)] transition">Asset Request Form</Link></li>
             </ul>
           </div>
 
