@@ -314,6 +314,30 @@ async function runMigration() {
     CREATE INDEX IF NOT EXISTS contacts_created_idx ON contacts(created_at DESC);
     CREATE INDEX IF NOT EXISTS forms_created_idx ON recruitment_forms(created_at DESC);
     CREATE INDEX IF NOT EXISTS gallery_created_idx ON gallery(created_at DESC);
+
+    -- Asset Request Forms & Device Collection Signatures
+    CREATE TABLE IF NOT EXISTS asset_requests (
+      id text PRIMARY KEY,
+      staff_uid text NOT NULL,
+      staff_name text NOT NULL DEFAULT '',
+      designation text NOT NULL DEFAULT '',
+      department text NOT NULL DEFAULT '',
+      device_name text NOT NULL,
+      description text NOT NULL DEFAULT '',
+      image_urls jsonb NOT NULL DEFAULT '[]'::jsonb,
+      collection_date date NOT NULL,
+      device_condition text NOT NULL,
+      collector_name text NOT NULL,
+      collector_signature text NOT NULL,
+      admin_signature text NOT NULL DEFAULT '',
+      admin_signed_by text NOT NULL DEFAULT '',
+      admin_signed_at timestamptz,
+      status text NOT NULL DEFAULT 'pending_admin_signature',
+      created_at timestamptz NOT NULL,
+      updated_at timestamptz NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS asset_requests_created_idx ON asset_requests(created_at DESC);
+    CREATE INDEX IF NOT EXISTS asset_requests_staff_uid_idx ON asset_requests(staff_uid);
     CREATE INDEX IF NOT EXISTS biodata_created_idx ON biodata(created_at DESC);
     CREATE INDEX IF NOT EXISTS biodata_staff_uid_idx ON biodata(staff_uid);
     CREATE INDEX IF NOT EXISTS attendance_date_idx ON attendance(date DESC);

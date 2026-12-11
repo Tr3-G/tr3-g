@@ -577,6 +577,28 @@ async function ensureSchema() {
         CREATE INDEX IF NOT EXISTS reports_created_idx ON reports(created_at DESC);
         CREATE INDEX IF NOT EXISTS reports_staff_uid_idx ON reports(staff_uid);
         CREATE INDEX IF NOT EXISTS reports_status_idx ON reports(status);
+        CREATE TABLE IF NOT EXISTS asset_requests (
+          id text PRIMARY KEY,
+          staff_uid text NOT NULL,
+          staff_name text NOT NULL DEFAULT '',
+          designation text NOT NULL DEFAULT '',
+          department text NOT NULL DEFAULT '',
+          device_name text NOT NULL,
+          description text NOT NULL DEFAULT '',
+          image_urls jsonb NOT NULL DEFAULT '[]'::jsonb,
+          collection_date date NOT NULL,
+          device_condition text NOT NULL,
+          collector_name text NOT NULL,
+          collector_signature text NOT NULL,
+          admin_signature text NOT NULL DEFAULT '',
+          admin_signed_by text NOT NULL DEFAULT '',
+          admin_signed_at timestamptz,
+          status text NOT NULL DEFAULT 'pending_admin_signature',
+          created_at timestamptz NOT NULL,
+          updated_at timestamptz NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS asset_requests_created_idx ON asset_requests(created_at DESC);
+        CREATE INDEX IF NOT EXISTS asset_requests_staff_uid_idx ON asset_requests(staff_uid);
         CREATE TABLE IF NOT EXISTS audit_logs (
           id text PRIMARY KEY,
           actor_id text NOT NULL DEFAULT '',
@@ -1848,6 +1870,107 @@ export async function createReport(data: {
     RETURNING *
   `
   return fromReport(rows[0])
+}
+
+export interface AssetRequest {
+  id: string
+  staff_uid: string
+  staff_name: string
+  designation: string
+  department: string
+  device_name: string
+  description: string
+  image_urls: string[]
+  collection_date: string
+  device_condition: string
+  collector_name: string
+  collector_signature: string
+  admin_signature: string
+  admin_signed_by: string
+  admin_signed_at: string | null
+  status: string
+  created_at: string
+  updated_at: string
+}
+
+function fromAssetRequest(row: any): AssetRequest {
+  return {
+    id: row.id,
+    staff_uid: row.staff_uid || "",
+    staff_name: row.staff_name || "",
+    designation: row.designation || "",
+    department: row.department || "",
+    device_name: row.device_name || "",
+    description: row.description || "",
+    image_urls: Array.isArray(row.image_urls) ? row.image_urls : [],
+    collection_date: row.collection_date instanceof Date ? row.collection_date.toISOString().slice(0, 10) : String(row.collection_date || "").slice(0, 10),
+    device_condition: row.device_condition || "",
+    collector_name: row.collector_name || "",
+    collector_signature: row.collector_signature || "",
+    admin_signature: row.admin_signature || "",
+    admin_signed_by: row.admin_signed_by || "",
+    admin_signed_at: row.admin_signed_at ? new Date(row.admin_signed_at).toISOString() : null,
+    status: row.status || "pending_admin_signature",
+    created_at: iso(row.created_at),
+    updated_at: iso(row.updated_at),
+  }
+}
+
+export async function createAssetRequest(data: {
+  staff_uid: string
+  staff_name: string
+  designation: string
+  department: string
+  device_name: string
+  description: string
+  image_urls: string[]
+  collection_date: string
+  device_condition: string
+  collector_name: string
+  collector_signature: string
+}): Promise<AssetRequest> {
+  await ready()
+  const staff = await lookupStaffForAttendance(data.staff_uid)
+  if (!staff) throw new Error("Staff record not found")
+  const staffName = `${staff.first_name} ${staff.last_name} ${staff.other_name || ""}`.trim()
+  const now = new Date()
+  const rows = await sql`
+    INSERT INTO asset_requests (
+      id, staff_uid, staff_name, designation, department, device_name, description,
+      image_urls, collection_date, device_condition, collector_name, collector_signature,
+      status, created_at, updated_at
+    ) VALUES (
+      ${crypto.randomUUID()}, ${staff.staff_uid}, ${staffName}, ${staff.designation || ""},
+      ${staff.department || ""}, ${data.device_name.trim()}, ${data.description.trim()},
+      ${sql.json(data.image_urls as any)}, ${data.collection_date}, ${data.device_condition},
+      ${data.collector_name.trim()}, ${data.collector_signature}, 'pending_admin_signature', ${now}, ${now}
+    ) RETURNING *
+  `
+  return fromAssetRequest(rows[0])
+}
+
+export async function getAssetRequests(): Promise<AssetRequest[]> {
+  await ready()
+  const rows = await sql`SELECT * FROM asset_requests ORDER BY created_at DESC LIMIT 500`
+  return rows.map(fromAssetRequest)
+}
+
+export async function getAssetRequest(id: string): Promise<AssetRequest | null> {
+  await ready()
+  const rows = await sql`SELECT * FROM asset_requests WHERE id = ${id} LIMIT 1`
+  return rows.length ? fromAssetRequest(rows[0]) : null
+}
+
+export async function signAssetRequest(id: string, signature: string, signedBy: string): Promise<AssetRequest | null> {
+  await ready()
+  const rows = await sql`
+    UPDATE asset_requests
+    SET admin_signature = ${signature}, admin_signed_by = ${signedBy}, admin_signed_at = ${new Date()},
+        status = 'signed', updated_at = ${new Date()}
+    WHERE id = ${id} AND admin_signature = ''
+    RETURNING *
+  `
+  return rows.length ? fromAssetRequest(rows[0]) : getAssetRequest(id)
 }
 
 export async function getReportsList(filters?: {
