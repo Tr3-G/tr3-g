@@ -20,11 +20,16 @@ async function readUploadResponse(response: Response): Promise<any> {
 
 export async function uploadGalleryFile(file: File, endpoint: string) {
   const resourceType = file.type.startsWith("video/") ? "video" : "image"
-  const signatureResponse = await fetch(`${endpoint}/signature`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ purpose: "gallery", resource_type: resourceType }),
-  })
+  let signatureResponse: Response
+  try {
+    signatureResponse = await fetch(`${endpoint}/signature`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ purpose: "gallery", resource_type: resourceType }),
+    })
+  } catch {
+    throw new Error("Could not reach the upload setup service. Check your connection and try again.")
+  }
   const config = (await readUploadResponse(signatureResponse)) as UploadConfig & { error?: string }
 
   if (signatureResponse.ok) {
@@ -39,10 +44,15 @@ export async function uploadGalleryFile(file: File, endpoint: string) {
       formData.append("signature", config.signature || "")
     }
 
-    const response = await fetch(
-      `https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloud_name)}/${config.resource_type}/upload`,
-      { method: "POST", body: formData }
-    )
+    let response: Response
+    try {
+      response = await fetch(
+        `https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloud_name)}/${config.resource_type}/upload`,
+        { method: "POST", body: formData }
+      )
+    } catch {
+      throw new Error("Could not reach Cloudinary. Check the browser connection or Cloudinary CORS/network settings, then retry.")
+    }
     const data = await readUploadResponse(response)
     if (!response.ok) {
       throw new Error(data.error?.message || data.error || `Cloudinary upload failed (${response.status})`)
