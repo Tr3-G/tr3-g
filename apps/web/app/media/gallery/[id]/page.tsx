@@ -15,6 +15,7 @@ import {
   Upload,
 } from "lucide-react"
 import { useMediaAuth } from "@/hooks/use-media-auth"
+import { uploadGalleryFile } from "@/lib/direct-cloudinary-upload"
 import { ConfirmModal } from "@/components/confirm-modal"
 
 export default function MediaGalleryDetailPage() {
@@ -109,12 +110,7 @@ export default function MediaGalleryDetailPage() {
         setUploading(true)
         setError("")
         try {
-          const fd = new FormData()
-          fd.append("file", pendingFileRef.current)
-          fd.append("folder", "tr3g/gallery")
-          const res = await fetch("/api/media/upload", { method: "POST", body: fd })
-          const data = await res.json()
-          if (!res.ok) throw new Error(data.error || "Upload failed")
+          const data = await uploadGalleryFile(pendingFileRef.current, "/api/media/upload")
           const isVideo = pendingFileRef.current.type.startsWith("video/")
           setForm((prev) => ({
             ...prev,

@@ -15,6 +15,7 @@ import {
   Save,
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
+import { uploadGalleryFile } from "@/lib/direct-cloudinary-upload"
 
 export default function AdminEditGalleryPage() {
   const params = useParams()
@@ -77,19 +78,7 @@ export default function AdminEditGalleryPage() {
     setError("")
 
     try {
-      const formData = new FormData()
-      formData.append("file", file)
-      formData.append("folder", "tr3g/gallery")
-
-      const res = await fetch("/api/admin/upload", {
-        method: "POST",
-        body: formData,
-      })
-
-      const data = await res.json()
-      if (!res.ok) {
-        throw new Error(data.error || "Upload failed")
-      }
+      const data = await uploadGalleryFile(file, "/api/admin/upload")
 
       const isVideo = file.type.startsWith("video/")
       const uploadedUrl = data.secure_url || data.url

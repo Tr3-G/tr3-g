@@ -15,6 +15,7 @@ import {
 } from "lucide-react"
 import { useAdminAuth } from "@/hooks/use-admin-auth"
 import { ConfirmModal } from "@/components/confirm-modal"
+import { uploadGalleryFile } from "@/lib/direct-cloudinary-upload"
 
 export default function AdminNewGalleryPage() {
   const router = useRouter()
@@ -72,12 +73,7 @@ export default function AdminNewGalleryPage() {
     setUploading(true)
     setError("")
     try {
-      const fd = new FormData()
-      fd.append("file", file)
-      fd.append("folder", "tr3g/gallery")
-      const res = await fetch("/api/admin/upload", { method: "POST", body: fd })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || "Upload failed")
+      const data = await uploadGalleryFile(file, "/api/admin/upload")
 
       setForm((prev) => ({
         ...prev,
