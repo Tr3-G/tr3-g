@@ -19,6 +19,8 @@ async function readUploadResponse(response: Response): Promise<any> {
 }
 
 const APP_UPLOAD_FALLBACK_LIMIT = 4 * 1024 * 1024
+const CLOUDINARY_CHUNKED_UPLOAD_THRESHOLD = 100 * 1024 * 1024
+const CLOUDINARY_CHUNK_SIZE = 6_000_000
 
 async function uploadViaApp(file: File, endpoint: string) {
   const formData = new FormData()
@@ -30,6 +32,41 @@ async function uploadViaApp(file: File, endpoint: string) {
     throw new Error(data.error || `Upload failed (${response.status})`)
   }
   return data
+}
+
+async function uploadChunkedToCloudinary(file: File, config: UploadConfig) {
+  const uploadId = globalThis.crypto.randomUUID()
+  const url = `https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloud_name!)}/${config.resource_type}/upload`
+  let result: any
+
+  for (let start = 0; start < file.size; start += CLOUDINARY_CHUNK_SIZE) {
+    const end = Math.min(start + CLOUDINARY_CHUNK_SIZE, file.size) - 1
+    const formData = new FormData()
+    formData.append("file", file.slice(start, end + 1), file.name)
+    formData.append("folder", config.folder!)
+    if (config.upload_preset) {
+      formData.append("upload_preset", config.upload_preset)
+    } else {
+      formData.append("api_key", config.api_key || "")
+      formData.append("timestamp", String(config.timestamp || ""))
+      formData.append("signature", config.signature || "")
+    }
+
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Range": `bytes ${start}-${end}/${file.size}`,
+        "X-Unique-Upload-Id": uploadId,
+      },
+      body: formData,
+    })
+    result = await readUploadResponse(response)
+    if (!response.ok) {
+      throw new Error(result.error?.message || result.error || `Cloudinary chunk upload failed (${response.status})`)
+    }
+  }
+
+  return result
 }
 
 export async function uploadGalleryFile(file: File, endpoint: string) {
@@ -47,6 +84,19 @@ export async function uploadGalleryFile(file: File, endpoint: string) {
   const config = (await readUploadResponse(signatureResponse)) as UploadConfig & { error?: string }
 
   if (signatureResponse.ok) {
+    if (resourceType === "video" && file.size > CLOUDINARY_CHUNKED_UPLOAD_THRESHOLD) {
+      try {
+        return await uploadChunkedToCloudinary(file, config)
+      } catch (error) {
+        if (error instanceof TypeError) {
+          throw new Error(
+            `The browser could not reach Cloudinary while uploading this ${(file.size / 1024 / 1024).toFixed(1)} MB video in 6 MB chunks. Vercel cannot proxy files over 4 MB, so check access to api.cloudinary.com or retry from another network.`
+          )
+        }
+        throw error
+      }
+    }
+
     const formData = new FormData()
     formData.append("file", file)
     formData.append("folder", config.folder)
