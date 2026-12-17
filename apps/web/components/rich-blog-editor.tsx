@@ -156,6 +156,16 @@ interface RichBlogEditorProps {
 
 type InsertPanel = null | "link" | "image" | "video" | "audio"
 
+async function readUploadResponse(response: Response): Promise<any> {
+  const body = await response.text()
+  if (!body) return {}
+  try {
+    return JSON.parse(body)
+  } catch {
+    throw new Error(body.slice(0, 300) || `Upload failed with status ${response.status}`)
+  }
+}
+
 export function RichBlogEditor({
   value,
   onChange,
@@ -248,18 +258,52 @@ export function RichBlogEditor({
     setUploadError("")
 
     try {
-      const fd = new FormData()
-      fd.append("file", file)
-      fd.append("folder", `tr3g/blogs/${kind}`)
+      let data: any
 
-      const res = await fetch(uploadEndpoint, {
-        method: "POST",
-        body: fd,
-      })
-      const data = await res.json()
-      if (!res.ok) {
-        throw new Error(data.error || "Upload failed")
+      if (kind === "video") {
+        const signatureResponse = await fetch(`${uploadEndpoint}/signature`, { method: "POST" })
+        const uploadConfig = await readUploadResponse(signatureResponse)
+
+        if (signatureResponse.ok) {
+          const cloudinaryForm = new FormData()
+          cloudinaryForm.append("file", file)
+          cloudinaryForm.append("folder", uploadConfig.folder)
+          if (uploadConfig.upload_preset) {
+            cloudinaryForm.append("upload_preset", uploadConfig.upload_preset)
+          } else {
+            cloudinaryForm.append("api_key", uploadConfig.api_key)
+            cloudinaryForm.append("timestamp", String(uploadConfig.timestamp))
+            cloudinaryForm.append("signature", uploadConfig.signature)
+          }
+
+          const cloudinaryResponse = await fetch(
+            `https://api.cloudinary.com/v1_1/${encodeURIComponent(uploadConfig.cloud_name)}/${uploadConfig.resource_type}/upload`,
+            { method: "POST", body: cloudinaryForm }
+          )
+          data = await readUploadResponse(cloudinaryResponse)
+          if (!cloudinaryResponse.ok) {
+            throw new Error(data.error?.message || data.error || `Cloudinary upload failed (${cloudinaryResponse.status})`)
+          }
+        } else if (signatureResponse.status === 503 && file.size <= 3 * 1024 * 1024) {
+          // Keep small local-development uploads working when Cloudinary is not configured.
+          const fallbackForm = new FormData()
+          fallbackForm.append("file", file)
+          fallbackForm.append("folder", "tr3g/blogs/video")
+          const fallbackResponse = await fetch(uploadEndpoint, { method: "POST", body: fallbackForm })
+          data = await readUploadResponse(fallbackResponse)
+          if (!fallbackResponse.ok) throw new Error(data.error || `Upload failed (${fallbackResponse.status})`)
+        } else {
+          throw new Error(uploadConfig.error || `Video upload setup failed (${signatureResponse.status})`)
+        }
+      } else {
+        const fd = new FormData()
+        fd.append("file", file)
+        fd.append("folder", `tr3g/blogs/${kind}`)
+        const res = await fetch(uploadEndpoint, { method: "POST", body: fd })
+        data = await readUploadResponse(res)
+        if (!res.ok) throw new Error(data.error || `Upload failed (${res.status})`)
       }
+
       const assetUrl = data.secure_url || data.url
       if (!assetUrl) throw new Error("No media URL returned from upload")
 
