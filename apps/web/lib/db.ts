@@ -749,7 +749,10 @@ function fromContent(row: any): ContentItem {
 
 async function ready() {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not configured")
-  await ensureSchema()
+  // Production schema changes are applied by scripts/migrate-database.mjs.
+  // Running the full DDL from every serverless cold start can deadlock when
+  // concurrent functions initialize against the same PostgreSQL database.
+  if (process.env.NODE_ENV !== "production") await ensureSchema()
 }
 
 export async function getContentList(type: string, includeInactive = false): Promise<ContentItem[]> {
