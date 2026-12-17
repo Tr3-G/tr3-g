@@ -15,6 +15,7 @@ import {
 } from "lucide-react"
 import { useMediaAuth } from "@/hooks/use-media-auth"
 import { ConfirmModal } from "@/components/confirm-modal"
+import { uploadGalleryFile } from "@/lib/direct-cloudinary-upload"
 
 export default function MediaAddGalleryPage() {
   const router = useRouter()
@@ -60,12 +61,7 @@ export default function MediaAddGalleryPage() {
     setUploading(true)
     setError("")
     try {
-      const fd = new FormData()
-      fd.append("file", file)
-      fd.append("folder", "tr3g/gallery")
-      const res = await fetch("/api/media/upload", { method: "POST", body: fd })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || "Upload failed")
+      const data = await uploadGalleryFile(file, "/api/media/upload")
       const isVideo = file.type.startsWith("video/")
       setForm((prev) => ({
         ...prev,
