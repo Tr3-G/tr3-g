@@ -18,6 +18,20 @@ async function readUploadResponse(response: Response): Promise<any> {
   }
 }
 
+const APP_UPLOAD_FALLBACK_LIMIT = 4 * 1024 * 1024
+
+async function uploadViaApp(file: File, endpoint: string) {
+  const formData = new FormData()
+  formData.append("file", file)
+  formData.append("folder", "tr3g/gallery")
+  const response = await fetch(endpoint, { method: "POST", body: formData })
+  const data = await readUploadResponse(response)
+  if (!response.ok) {
+    throw new Error(data.error || `Upload failed (${response.status})`)
+  }
+  return data
+}
+
 export async function uploadGalleryFile(file: File, endpoint: string) {
   const resourceType = file.type.startsWith("video/") ? "video" : "image"
   let signatureResponse: Response
@@ -51,7 +65,18 @@ export async function uploadGalleryFile(file: File, endpoint: string) {
         { method: "POST", body: formData }
       )
     } catch {
-      throw new Error("Could not reach Cloudinary. Check the browser connection or Cloudinary CORS/network settings, then retry.")
+      if (file.size <= APP_UPLOAD_FALLBACK_LIMIT) {
+        try {
+          return await uploadViaApp(file, endpoint)
+        } catch (fallbackError) {
+          throw new Error(
+            `The browser could not reach Cloudinary and the app upload fallback failed: ${fallbackError instanceof Error ? fallbackError.message : "Unknown upload error"}`
+          )
+        }
+      }
+      throw new Error(
+        `The browser could not reach Cloudinary. This file is ${(file.size / 1024 / 1024).toFixed(1)} MB; files over 4 MB cannot be sent through the Vercel app fallback. Check access to api.cloudinary.com or retry from another network.`
+      )
     }
     const data = await readUploadResponse(response)
     if (!response.ok) {
@@ -62,13 +87,7 @@ export async function uploadGalleryFile(file: File, endpoint: string) {
 
   // Preserve local development behavior for small files when Cloudinary is not configured.
   if (signatureResponse.status === 503 && file.size <= 3 * 1024 * 1024) {
-    const formData = new FormData()
-    formData.append("file", file)
-    formData.append("folder", "tr3g/gallery")
-    const response = await fetch(endpoint, { method: "POST", body: formData })
-    const data = await readUploadResponse(response)
-    if (!response.ok) throw new Error(data.error || `Upload failed (${response.status})`)
-    return data
+    return uploadViaApp(file, endpoint)
   }
 
   throw new Error(config.error || `Upload setup failed (${signatureResponse.status})`)
