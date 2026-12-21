@@ -28,7 +28,7 @@ const sections: { title: string; fields: { name: FieldName; label: string; type?
     { name: "salary_bank_name", label: "Salary bank name" },
     { name: "account_type", label: "Account type", options: ["savings", "current"] },
     { name: "salary_account_number", label: "Salary account number", help: "Enter the 10-digit account number. Never enter a card PIN or CVV." },
-    { name: "salary_pay_date", label: "Salary pay date" },
+    { name: "salary_pay_date", label: "Salary pay date", type: "date" },
     { name: "alert_phone", label: "Alert phone number", type: "tel" },
   ] },
   { title: "Employment information", fields: [
@@ -101,8 +101,8 @@ export default function PayrollApplicationPage() {
                         </select>
                       ) : field.name === "salary_pay_date" ? (
                         <>
-                          <input type="hidden" name="salary_pay_date" value="28" />
-                          <input type="text" value="28th of every month" readOnly aria-readonly="true" className={`${inputClass} cursor-not-allowed opacity-75`} />
+                          <input type="hidden" name="salary_pay_date" value="2026-12-28" />
+                          <input type="date" value="2026-12-28" disabled aria-disabled="true" className={`${inputClass} cursor-not-allowed opacity-75`} />
                         </>
                       ) : (
                         <input name={field.name} type={field.type || "text"} className={inputClass} required={field.name !== "next_of_kin_email"} maxLength={field.name === "bvn" ? 11 : field.name === "salary_account_number" ? 10 : undefined} min={field.type === "number" ? "0" : undefined} step={field.type === "number" ? "0.01" : undefined} inputMode={field.name === "bvn" || field.name === "salary_account_number" ? "numeric" : undefined} pattern={field.name === "bvn" ? "[0-9]{11}" : field.name === "salary_account_number" ? "[0-9]{10}" : undefined} />
