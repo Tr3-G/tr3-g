@@ -338,6 +338,24 @@ async function runMigration() {
     );
     CREATE INDEX IF NOT EXISTS asset_requests_created_idx ON asset_requests(created_at DESC);
     CREATE INDEX IF NOT EXISTS asset_requests_staff_uid_idx ON asset_requests(staff_uid);
+    CREATE TABLE IF NOT EXISTS payroll_applications (
+      id text PRIMARY KEY,
+      payload_ciphertext text NOT NULL,
+      status text NOT NULL DEFAULT 'new',
+      created_at timestamptz NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS payroll_applications_created_idx ON payroll_applications(created_at DESC);
+    CREATE TABLE IF NOT EXISTS payroll_application_documents (
+      id text PRIMARY KEY,
+      application_id text NOT NULL REFERENCES payroll_applications(id) ON DELETE CASCADE,
+      kind text NOT NULL,
+      filename text NOT NULL,
+      mime text NOT NULL,
+      size integer NOT NULL,
+      payload_ciphertext text NOT NULL,
+      created_at timestamptz NOT NULL,
+      UNIQUE(application_id, kind)
+    );
     CREATE INDEX IF NOT EXISTS biodata_created_idx ON biodata(created_at DESC);
     CREATE INDEX IF NOT EXISTS biodata_staff_uid_idx ON biodata(staff_uid);
     CREATE INDEX IF NOT EXISTS attendance_date_idx ON attendance(date DESC);

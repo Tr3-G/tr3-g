@@ -31,6 +31,7 @@ import {
   Sliders,
   BookOpen,
   UserCog,
+  BadgeDollarSign,
 } from "lucide-react"
 import { AdminAuthProvider, useAdminAuth } from "@/hooks/use-admin-auth"
 import { useTheme } from "next-themes"
@@ -51,6 +52,7 @@ const navItems = [
   { href: "/admin/attendance", label: "Attendance Logs", icon: Clock },
   { href: "/admin/reports", label: "Staff Reports", icon: FileCheck },
   { href: "/admin/asset-requests", label: "Asset Requests", icon: ClipboardCheck },
+  { href: "/admin/payroll", label: "Payroll", icon: BadgeDollarSign },
   { href: "/admin/contacts", label: "Contact Messages", icon: MessageSquare },
   { href: "/admin/mail", label: "Send Mail", icon: Mail },
   { href: "/admin/staff", label: "Staff Management", icon: ShieldCheck },
