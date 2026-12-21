@@ -20,7 +20,7 @@ const fieldLimits: Record<keyof PayrollApplicationData, number> = {
   salary_bank_name: 120,
   account_type: 16,
   salary_account_number: 10,
-  salary_pay_date: 10,
+  salary_pay_date: 2,
   alert_phone: 32,
   employer_name: 160,
   employer_address: 500,
@@ -63,9 +63,10 @@ export async function POST(request: NextRequest) {
     if (data.next_of_kin_email && !/^\S+@\S+\.\S+$/.test(data.next_of_kin_email)) return NextResponse.json({ error: "Enter a valid next of kin email address." }, { status: 400 })
     if (data.housing_status !== "renting" && data.housing_status !== "owner") return NextResponse.json({ error: "Choose renting or owner for home status." }, { status: 400 })
     if (data.account_type !== "savings" && data.account_type !== "current") return NextResponse.json({ error: "Choose savings or current account type." }, { status: 400 })
-    if (![data.date_of_birth, data.date_moved_in, data.salary_pay_date, data.employment_date].every(validDate)) {
+    if (![data.date_of_birth, data.date_moved_in, data.employment_date].every(validDate)) {
       return NextResponse.json({ error: "Enter valid dates for the date fields." }, { status: 400 })
     }
+    if (data.salary_pay_date !== "23") return NextResponse.json({ error: "Salary pay date must be the 23rd of every month." }, { status: 400 })
     if (!/^\d+(\.\d{1,2})?$/.test(data.salary_plus_tax) || !/^\d+(\.\d{1,2})?$/.test(data.monthly_net)) {
       return NextResponse.json({ error: "Salary + tax and monthly net must be valid amounts." }, { status: 400 })
     }

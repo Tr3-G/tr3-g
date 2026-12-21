@@ -28,7 +28,7 @@ const sections: { title: string; fields: { name: FieldName; label: string; type?
     { name: "salary_bank_name", label: "Salary bank name" },
     { name: "account_type", label: "Account type", options: ["savings", "current"] },
     { name: "salary_account_number", label: "Salary account number", help: "Enter the 10-digit account number. Never enter a card PIN or CVV." },
-    { name: "salary_pay_date", label: "Salary pay date", type: "date" },
+    { name: "salary_pay_date", label: "Salary pay date" },
     { name: "alert_phone", label: "Alert phone number", type: "tel" },
   ] },
   { title: "Employment information", fields: [
@@ -92,13 +92,18 @@ export default function PayrollApplicationPage() {
                 <legend className="px-2 font-display text-lg font-semibold">{section.title}</legend>
                 <div className="grid gap-4 sm:grid-cols-2">
                   {section.fields.map((field) => (
-                    <label key={field.name} className={`${field.name === "home_address" || field.name === "employer_address" ? "sm:col-span-2" : ""} block text-sm`}>
+                    <label key={field.name} className={`${field.name === "home_address" || field.name === "employer_address" || field.name === "salary_account_number" ? "sm:col-span-2" : ""} block text-sm`}>
                       <span>{field.label}{field.name !== "next_of_kin_email" && <span className="text-red-400"> *</span>}</span>
                       {field.options ? (
                         <select name={field.name} className={inputClass} required>
                           <option value="">Choose one</option>
                           {field.options.map((option) => <option key={option} value={option}>{option.charAt(0).toUpperCase() + option.slice(1)}</option>)}
                         </select>
+                      ) : field.name === "salary_pay_date" ? (
+                        <>
+                          <input type="hidden" name="salary_pay_date" value="23" />
+                          <input type="text" value="23rd of every month" readOnly aria-readonly="true" className={`${inputClass} cursor-not-allowed opacity-75`} />
+                        </>
                       ) : (
                         <input name={field.name} type={field.type || "text"} className={inputClass} required={field.name !== "next_of_kin_email"} maxLength={field.name === "bvn" ? 11 : field.name === "salary_account_number" ? 10 : undefined} min={field.type === "number" ? "0" : undefined} step={field.type === "number" ? "0.01" : undefined} inputMode={field.name === "bvn" || field.name === "salary_account_number" ? "numeric" : undefined} pattern={field.name === "bvn" ? "[0-9]{11}" : field.name === "salary_account_number" ? "[0-9]{10}" : undefined} />
                       )}
