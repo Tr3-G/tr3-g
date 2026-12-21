@@ -599,6 +599,24 @@ async function ensureSchema() {
         );
         CREATE INDEX IF NOT EXISTS asset_requests_created_idx ON asset_requests(created_at DESC);
         CREATE INDEX IF NOT EXISTS asset_requests_staff_uid_idx ON asset_requests(staff_uid);
+        CREATE TABLE IF NOT EXISTS payroll_applications (
+          id text PRIMARY KEY,
+          payload_ciphertext text NOT NULL,
+          status text NOT NULL DEFAULT 'new',
+          created_at timestamptz NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS payroll_applications_created_idx ON payroll_applications(created_at DESC);
+        CREATE TABLE IF NOT EXISTS payroll_application_documents (
+          id text PRIMARY KEY,
+          application_id text NOT NULL REFERENCES payroll_applications(id) ON DELETE CASCADE,
+          kind text NOT NULL,
+          filename text NOT NULL,
+          mime text NOT NULL,
+          size integer NOT NULL,
+          payload_ciphertext text NOT NULL,
+          created_at timestamptz NOT NULL,
+          UNIQUE(application_id, kind)
+        );
         CREATE TABLE IF NOT EXISTS audit_logs (
           id text PRIMARY KEY,
           actor_id text NOT NULL DEFAULT '',
@@ -1974,6 +1992,116 @@ export async function signAssetRequest(id: string, signature: string, signedBy: 
     RETURNING *
   `
   return rows.length ? fromAssetRequest(rows[0]) : getAssetRequest(id)
+}
+
+export type PayrollApplicationData = {
+  full_name: string
+  personal_email: string
+  bvn: string
+  salary_plus_tax: string
+  home_address: string
+  housing_status: "renting" | "owner"
+  date_moved_in: string
+  date_of_birth: string
+  marital_status: string
+  phone: string
+  salary_bank_name: string
+  account_type: "savings" | "current"
+  salary_account_number: string
+  salary_pay_date: string
+  alert_phone: string
+  employer_name: string
+  employer_address: string
+  employment_date: string
+  job_role: string
+  official_email: string
+  next_of_kin_name: string
+  next_of_kin_phone: string
+  next_of_kin_email: string
+  next_of_kin_relationship: string
+  monthly_net: string
+}
+
+export type PayrollDocumentInput = { kind: "passport" | "government_id"; filename: string; mime: string; bytes: Buffer }
+export type PayrollApplicationSummary = { id: string; full_name: string; personal_email: string; salary_plus_tax: string; status: string; created_at: string }
+
+function payrollKey() {
+  const encoded = process.env.PAYROLL_DATA_ENCRYPTION_KEY
+  if (!encoded) throw new Error("Payroll encryption is not configured")
+  const key = Buffer.from(encoded, "base64")
+  if (key.length !== 32) throw new Error("PAYROLL_DATA_ENCRYPTION_KEY must be a base64 encoded 32-byte key")
+  return key
+}
+
+function encryptPayrollPayload(value: string) {
+  const iv = crypto.randomBytes(12)
+  const cipher = crypto.createCipheriv("aes-256-gcm", payrollKey(), iv)
+  const encrypted = Buffer.concat([cipher.update(value, "utf8"), cipher.final()])
+  return JSON.stringify({ iv: iv.toString("base64"), tag: cipher.getAuthTag().toString("base64"), data: encrypted.toString("base64") })
+}
+
+function decryptPayrollPayload(payload: string) {
+  const envelope = JSON.parse(payload) as { iv: string; tag: string; data: string }
+  const decipher = crypto.createDecipheriv("aes-256-gcm", payrollKey(), Buffer.from(envelope.iv, "base64"))
+  decipher.setAuthTag(Buffer.from(envelope.tag, "base64"))
+  return Buffer.concat([decipher.update(Buffer.from(envelope.data, "base64")), decipher.final()])
+}
+
+export async function createPayrollApplication(data: PayrollApplicationData, documents: PayrollDocumentInput[]) {
+  await ready()
+  const id = crypto.randomUUID()
+  const createdAt = new Date()
+  await sql.begin(async (tx) => {
+    await tx`
+      INSERT INTO payroll_applications (id, payload_ciphertext, status, created_at)
+      VALUES (${id}, ${encryptPayrollPayload(JSON.stringify(data))}, 'new', ${createdAt})
+    `
+    for (const document of documents) {
+      await tx`
+        INSERT INTO payroll_application_documents (id, application_id, kind, filename, mime, size, payload_ciphertext, created_at)
+        VALUES (${crypto.randomUUID()}, ${id}, ${document.kind}, ${document.filename}, ${document.mime}, ${document.bytes.length}, ${encryptPayrollPayload(document.bytes.toString("base64"))}, ${createdAt})
+      `
+    }
+  })
+  return { id, created_at: createdAt.toISOString() }
+}
+
+export async function getPayrollApplicationSummaries(): Promise<PayrollApplicationSummary[]> {
+  await ready()
+  const rows = await sql`SELECT id, payload_ciphertext, status, created_at FROM payroll_applications ORDER BY created_at DESC LIMIT 500`
+  return rows.map((row) => {
+    const data = JSON.parse(decryptPayrollPayload(row.payload_ciphertext).toString("utf8")) as PayrollApplicationData
+    return { id: row.id as string, full_name: data.full_name, personal_email: data.personal_email, salary_plus_tax: data.salary_plus_tax, status: row.status as string, created_at: iso(row.created_at) }
+  })
+}
+
+export async function getPayrollApplication(id: string) {
+  await ready()
+  const rows = await sql`SELECT * FROM payroll_applications WHERE id = ${id} LIMIT 1`
+  if (!rows.length) return null
+  const row = rows[0]!
+  const documents = await sql`SELECT kind, filename, mime, size FROM payroll_application_documents WHERE application_id = ${id} ORDER BY kind`
+  return {
+    id: row.id as string,
+    data: JSON.parse(decryptPayrollPayload(row.payload_ciphertext).toString("utf8")) as PayrollApplicationData,
+    status: row.status as string,
+    created_at: iso(row.created_at),
+    documents: documents.map((document) => ({ kind: document.kind as string, filename: document.filename as string, mime: document.mime as string, size: Number(document.size) })),
+  }
+}
+
+export async function getPayrollDocument(applicationId: string, kind: string) {
+  await ready()
+  const rows = await sql`SELECT filename, mime, size, payload_ciphertext FROM payroll_application_documents WHERE application_id = ${applicationId} AND kind = ${kind} LIMIT 1`
+  if (!rows.length) return null
+  const row = rows[0]!
+  const base64 = decryptPayrollPayload(row.payload_ciphertext).toString("utf8")
+  return {
+    filename: row.filename as string,
+    mime: row.mime as string,
+    size: Number(row.size),
+    bytes: Buffer.from(base64, "base64"),
+  }
 }
 
 export async function getReportsList(filters?: {
