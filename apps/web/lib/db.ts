@@ -599,8 +599,6 @@ async function ensureSchema() {
         );
         CREATE INDEX IF NOT EXISTS asset_requests_created_idx ON asset_requests(created_at DESC);
         CREATE INDEX IF NOT EXISTS asset_requests_staff_uid_idx ON asset_requests(staff_uid);
-<<<<<<< HEAD
-=======
         CREATE TABLE IF NOT EXISTS payroll_applications (
           id text PRIMARY KEY,
           payload_ciphertext text NOT NULL,
@@ -619,7 +617,6 @@ async function ensureSchema() {
           created_at timestamptz NOT NULL,
           UNIQUE(application_id, kind)
         );
->>>>>>> origin/dev
         CREATE TABLE IF NOT EXISTS audit_logs (
           id text PRIMARY KEY,
           actor_id text NOT NULL DEFAULT '',
@@ -1997,8 +1994,6 @@ export async function signAssetRequest(id: string, signature: string, signedBy: 
   return rows.length ? fromAssetRequest(rows[0]) : getAssetRequest(id)
 }
 
-<<<<<<< HEAD
-=======
 export type PayrollApplicationData = {
   full_name: string
   personal_email: string
@@ -2109,7 +2104,6 @@ export async function getPayrollDocument(applicationId: string, kind: string) {
   }
 }
 
->>>>>>> origin/dev
 export async function getReportsList(filters?: {
   status?: string
   staff_uid?: string
