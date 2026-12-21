@@ -20,6 +20,7 @@ export default function AdminPayrollPage() {
   const [selected, setSelected] = React.useState<Detail | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [detailLoading, setDetailLoading] = React.useState(false)
+  const [exporting, setExporting] = React.useState(false)
   const [error, setError] = React.useState("")
   const [copied, setCopied] = React.useState(false)
   const [formUrl, setFormUrl] = React.useState("https://www.tr3-g.com.ng/payroll-application")
@@ -69,29 +70,71 @@ export default function AdminPayrollPage() {
     }
   }
 
-  function exportCsv() {
-    const columns: [string, (item: Summary) => string][] = [
-      ["Full name", (item) => item.full_name],
-      ["Personal email", (item) => item.personal_email],
-      ["Salary + tax", (item) => item.salary_plus_tax],
-      ["Status", (item) => item.status],
-      ["Submitted at", (item) => item.created_at],
-    ]
+  async function exportCsv() {
+    setExporting(true)
+    setError("")
+    try {
+      const records: Detail[] = []
+      for (let start = 0; start < items.length; start += 10) {
+        const batch = items.slice(start, start + 10)
+        const details = await Promise.all(batch.map(async (item) => {
+          const response = await fetch(`/api/admin/payroll/${item.id}`, { cache: "no-store" })
+          const body = await response.json()
+          if (!response.ok) throw new Error(body.error || `Unable to load ${item.full_name}'s application for export.`)
+          return body as Detail
+        }))
+        records.push(...details)
+      }
+
+      const fields: [string, keyof Detail["data"]][] = [
+        ["Full name", "full_name"], ["Personal email", "personal_email"], ["BVN", "bvn"],
+        ["Salary + tax", "salary_plus_tax"], ["Home address", "home_address"], ["Home status", "housing_status"],
+        ["Date moved in", "date_moved_in"], ["Date of birth", "date_of_birth"], ["Marital status", "marital_status"],
+        ["Phone", "phone"], ["Salary bank name", "salary_bank_name"], ["Account type", "account_type"],
+        ["Salary account number", "salary_account_number"], ["Salary pay date", "salary_pay_date"], ["Alert phone", "alert_phone"],
+        ["Employer name", "employer_name"], ["Employer address", "employer_address"], ["Employment date", "employment_date"],
+        ["Job role", "job_role"], ["Official email", "official_email"], ["Next of kin name", "next_of_kin_name"],
+        ["Next of kin phone", "next_of_kin_phone"], ["Next of kin email", "next_of_kin_email"],
+        ["Next of kin relationship", "next_of_kin_relationship"], ["Monthly net", "monthly_net"],
+      ]
+      const documentColumns = ["Passport photograph", "Government ID"].flatMap((label) => [
+        `${label} filename`, `${label} MIME type`, `${label} size (bytes)`, `${label} download URL`,
+      ])
+      const headers = [...fields.map(([label]) => label), "Status", "Submitted at", ...documentColumns]
     const cell = (value: string) => {
       const safeValue = /^[\t\r=+\-@]/.test(value) ? `'${value}` : value
       return `"${safeValue.replaceAll('"', '""')}"`
     }
-    const csv = [
-      columns.map(([label]) => cell(label)).join(","),
-      ...items.map((item) => columns.map(([, getValue]) => cell(getValue(item))).join(",")),
-    ].join("\r\n")
-    const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement("a")
-    link.href = url
-    link.download = `payroll-applications-${new Date().toISOString().slice(0, 10)}.csv`
-    link.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 0)
+      const rows = records.map((record) => {
+        const documentValues = (["passport", "government_id"] as const).flatMap((kind) => {
+          const document = record.documents.find((item) => item.kind === kind)
+          return [
+            document?.filename || "",
+            document?.mime || "",
+            document ? String(document.size) : "",
+            document ? `${window.location.origin}/api/admin/payroll/${encodeURIComponent(record.id)}/documents/${kind}` : "",
+          ]
+        })
+        return [
+          ...fields.map(([, key]) => record.data[key] || ""),
+          record.status,
+          record.created_at,
+          ...documentValues,
+        ].map(cell).join(",")
+      })
+      const csv = [headers.map(cell).join(","), ...rows].join("\r\n")
+      const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement("a")
+      link.href = url
+      link.download = `payroll-applications-${new Date().toISOString().slice(0, 10)}.csv`
+      link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 0)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to export payroll applications.")
+    } finally {
+      setExporting(false)
+    }
   }
 
   if (!authLoading && !isAdmin) return <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-5 text-sm text-red-400">Payroll application records are restricted to administrators.</div>
@@ -101,7 +144,7 @@ export default function AdminPayrollPage() {
       <header className="flex flex-col gap-4 border-b rule pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div><p className="font-mono text-xs uppercase tracking-widest text-[var(--brass)]">FINANCE INTAKE</p><h1 className="mt-1 font-display text-3xl font-bold">Payroll applications</h1><p className="mt-1 text-sm text-[var(--muted-custom)]">Share the secure public form and review submitted applications.</p></div>
         <div className="flex flex-wrap gap-2">
-          <button onClick={exportCsv} disabled={loading || !isAdmin || items.length === 0} className="inline-flex items-center justify-center gap-2 rounded-md border rule px-3 py-2 text-xs disabled:opacity-50"><Download className="h-3.5 w-3.5" />Export CSV</button>
+          <button onClick={() => void exportCsv()} disabled={loading || exporting || !isAdmin || items.length === 0} className="inline-flex items-center justify-center gap-2 rounded-md border rule px-3 py-2 text-xs disabled:opacity-50"><Download className={`h-3.5 w-3.5 ${exporting ? "animate-pulse" : ""}`} />{exporting ? "Preparing CSV…" : "Export CSV"}</button>
           <button onClick={() => void load()} disabled={loading || !isAdmin} className="inline-flex items-center justify-center gap-2 rounded-md border rule px-3 py-2 text-xs disabled:opacity-50"><RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />Refresh</button>
         </div>
       </header>
