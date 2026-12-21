@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
     if (![data.date_of_birth, data.date_moved_in, data.employment_date].every(validDate)) {
       return NextResponse.json({ error: "Enter valid dates for the date fields." }, { status: 400 })
     }
-    if (data.salary_pay_date !== "23") return NextResponse.json({ error: "Salary pay date must be the 23rd of every month." }, { status: 400 })
+    if (data.salary_pay_date !== "28") return NextResponse.json({ error: "Salary pay date must be the 28th of every month." }, { status: 400 })
     if (!/^\d+(\.\d{1,2})?$/.test(data.salary_plus_tax) || !/^\d+(\.\d{1,2})?$/.test(data.monthly_net)) {
       return NextResponse.json({ error: "Salary + tax and monthly net must be valid amounts." }, { status: 400 })
     }

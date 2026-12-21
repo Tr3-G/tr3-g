@@ -101,8 +101,8 @@ export default function PayrollApplicationPage() {
                         </select>
                       ) : field.name === "salary_pay_date" ? (
                         <>
-                          <input type="hidden" name="salary_pay_date" value="23" />
-                          <input type="text" value="23rd of every month" readOnly aria-readonly="true" className={`${inputClass} cursor-not-allowed opacity-75`} />
+                          <input type="hidden" name="salary_pay_date" value="28" />
+                          <input type="text" value="28th of every month" readOnly aria-readonly="true" className={`${inputClass} cursor-not-allowed opacity-75`} />
                         </>
                       ) : (
                         <input name={field.name} type={field.type || "text"} className={inputClass} required={field.name !== "next_of_kin_email"} maxLength={field.name === "bvn" ? 11 : field.name === "salary_account_number" ? 10 : undefined} min={field.type === "number" ? "0" : undefined} step={field.type === "number" ? "0.01" : undefined} inputMode={field.name === "bvn" || field.name === "salary_account_number" ? "numeric" : undefined} pattern={field.name === "bvn" ? "[0-9]{11}" : field.name === "salary_account_number" ? "[0-9]{10}" : undefined} />
