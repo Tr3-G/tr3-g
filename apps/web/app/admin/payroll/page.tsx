@@ -98,30 +98,45 @@ export default function AdminPayrollPage() {
         ["Next of kin relationship", "next_of_kin_relationship"], ["Monthly net", "monthly_net"],
       ]
       const documentColumns = ["Passport photograph", "Government ID"].flatMap((label) => [
-        `${label} filename`, `${label} MIME type`, `${label} size (bytes)`, `${label} download URL`,
+        `${label} filename`, `${label} MIME type`, `${label} size (bytes)`, `${label} bytes (Base64)`,
       ])
       const headers = [...fields.map(([label]) => label), "Status", "Submitted at", ...documentColumns]
-    const cell = (value: string) => {
-      const safeValue = /^[\t\r=+\-@]/.test(value) ? `'${value}` : value
-      return `"${safeValue.replaceAll('"', '""')}"`
-    }
-      const rows = records.map((record) => {
-        const documentValues = (["passport", "government_id"] as const).flatMap((kind) => {
-          const document = record.documents.find((item) => item.kind === kind)
+      const cell = (value: string) => {
+        const safeValue = /^[\t\r=+\-@]/.test(value) ? `'${value}` : value
+        return `"${safeValue.replaceAll('"', '""')}"`
+      }
+      const encodeBytes = (bytes: Uint8Array) => {
+        let binary = ""
+        const chunkSize = 0x8000
+        for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+          binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize))
+        }
+        return btoa(binary)
+      }
+      const rows: string[] = []
+      for (let start = 0; start < records.length; start += 10) {
+        const batch = records.slice(start, start + 10)
+        const batchRows = await Promise.all(batch.map(async (record) => {
+          const documentValues = await Promise.all(([
+            "passport",
+            "government_id",
+          ] as const).map(async (kind) => {
+            const document = record.documents.find((item) => item.kind === kind)
+            if (!document) return ["", "", "", ""]
+            const response = await fetch(`/api/admin/payroll/${encodeURIComponent(record.id)}/documents/${kind}`, { cache: "no-store" })
+            if (!response.ok) throw new Error(`Unable to retrieve ${document.filename} for CSV export.`)
+            const bytes = new Uint8Array(await response.arrayBuffer())
+            return [document.filename, document.mime, String(document.size), encodeBytes(bytes)]
+          }))
           return [
-            document?.filename || "",
-            document?.mime || "",
-            document ? String(document.size) : "",
-            document ? `${window.location.origin}/api/admin/payroll/${encodeURIComponent(record.id)}/documents/${kind}` : "",
-          ]
-        })
-        return [
-          ...fields.map(([, key]) => record.data[key] || ""),
-          record.status,
-          record.created_at,
-          ...documentValues,
-        ].map(cell).join(",")
-      })
+            ...fields.map(([, key]) => record.data[key] || ""),
+            record.status,
+            record.created_at,
+            ...documentValues.flat(),
+          ].map(cell).join(",")
+        }))
+        rows.push(...batchRows)
+      }
       const csv = [headers.map(cell).join(","), ...rows].join("\r\n")
       const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" })
       const url = URL.createObjectURL(blob)
