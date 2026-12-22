@@ -32,34 +32,94 @@ import {
   BookOpen,
   UserCog,
   BadgeDollarSign,
+  ListChecks,
+  type LucideIcon,
 } from "lucide-react"
 import { AdminAuthProvider, useAdminAuth } from "@/hooks/use-admin-auth"
 import { useTheme } from "next-themes"
 
-const navItems = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
-  { href: "/admin/services", label: "Services", icon: Briefcase },
-  { href: "/admin/solutions", label: "Solutions", icon: Cpu },
-  { href: "/admin/blogs", label: "Blogs", icon: BookOpen },
-  { href: "/admin/gallery", label: "Gallery", icon: Images },
-  { href: "/admin/media-staff", label: "Media Staff", icon: UserCog },
-  { href: "/admin/team", label: "Team", icon: Users },
-  { href: "/admin/partners", label: "Partners", icon: Handshake },
-  { href: "/admin/careers", label: "Careers", icon: GraduationCap },
-  { href: "/admin/recruitment-forms", label: "Recruitment Forms", icon: ClipboardList },
-  { href: "/admin/applications", label: "Applications", icon: FileText },
-  { href: "/admin/biodata", label: "BioData Records", icon: UserCheck },
-  { href: "/admin/attendance", label: "Attendance Logs", icon: Clock },
-  { href: "/admin/reports", label: "Staff Reports", icon: FileCheck },
-  { href: "/admin/asset-requests", label: "Asset Requests", icon: ClipboardCheck },
-  { href: "/admin/payroll", label: "Payroll", icon: BadgeDollarSign },
-  { href: "/admin/contacts", label: "Contact Messages", icon: MessageSquare },
-  { href: "/admin/mail", label: "Send Mail", icon: Mail },
-  { href: "/admin/staff", label: "Staff Management", icon: ShieldCheck },
-  { href: "/admin/audit-logs", label: "Audit Logs", icon: ShieldAlert },
-  { href: "/admin/sitemap", label: "Sitemap & Robots", icon: Globe },
-  { href: "/admin/config", label: "System Config", icon: Sliders },
+type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean }
+type NavGroup = { label: string; items: NavItem[] }
+
+const navGroups: NavGroup[] = [
+  { label: "Overview", items: [{ href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true }] },
+  {
+    label: "Website content",
+    items: [
+      { href: "/admin/services", label: "Services", icon: Briefcase },
+      { href: "/admin/solutions", label: "Solutions", icon: Cpu },
+      { href: "/admin/blogs", label: "Blogs", icon: BookOpen },
+      { href: "/admin/gallery", label: "Gallery", icon: Images },
+      { href: "/admin/media-staff", label: "Media Staff", icon: UserCog },
+      { href: "/admin/team", label: "Team", icon: Users },
+      { href: "/admin/partners", label: "Partners", icon: Handshake },
+      { href: "/admin/careers", label: "Careers", icon: GraduationCap },
+    ],
+  },
+  {
+    label: "Forms & assessments",
+    items: [
+      { href: "/admin/recruitment-forms", label: "Recruitment Forms", icon: ClipboardList },
+      { href: "/admin/quizzes", label: "Forms & Quizzes", icon: ListChecks },
+      { href: "/admin/applications", label: "Applications", icon: FileText },
+    ],
+  },
+  {
+    label: "People & operations",
+    items: [
+      { href: "/admin/biodata", label: "BioData Records", icon: UserCheck },
+      { href: "/admin/attendance", label: "Attendance Logs", icon: Clock },
+      { href: "/admin/reports", label: "Staff Reports", icon: FileCheck },
+      { href: "/admin/asset-requests", label: "Asset Requests", icon: ClipboardCheck },
+      { href: "/admin/payroll", label: "Payroll", icon: BadgeDollarSign },
+    ],
+  },
+  {
+    label: "Communications",
+    items: [
+      { href: "/admin/contacts", label: "Contact Messages", icon: MessageSquare },
+      { href: "/admin/mail", label: "Send Mail", icon: Mail },
+    ],
+  },
+  {
+    label: "System",
+    items: [
+      { href: "/admin/staff", label: "Staff Management", icon: ShieldCheck },
+      { href: "/admin/audit-logs", label: "Audit Logs", icon: ShieldAlert },
+      { href: "/admin/sitemap", label: "Sitemap & Robots", icon: Globe },
+      { href: "/admin/config", label: "System Config", icon: Sliders },
+    ],
+  },
 ]
+
+const navItems = navGroups.flatMap((group) => group.items)
+
+function AdminNavigation({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+  return (
+    <nav className="space-y-4 font-mono text-xs">
+      {navGroups.map((group) => (
+        <section key={group.label} aria-label={group.label}>
+          <h2 className="mb-1 px-3 pt-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-[var(--muted-custom)]">{group.label}</h2>
+          <div className="space-y-1">
+            {group.items.map((item) => {
+              const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href)
+              const Icon = item.icon
+              const itemClass = "flex items-center gap-3 rounded-md px-3 py-2.5 transition-colors " + (isActive
+                ? "bg-[var(--brass)]/20 font-semibold text-[var(--brass)] border border-[var(--brass)]/40"
+                : "text-[var(--muted-custom)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]")
+              return (
+                <Link key={item.href} href={item.href} onClick={onNavigate} aria-current={isActive ? "page" : undefined} className={itemClass}>
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{item.label}</span>
+                </Link>
+              )
+            })}
+          </div>
+        </section>
+      ))}
+    </nav>
+  )
+}
 
 function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -106,28 +166,9 @@ function AdminShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Sidebar Navigation Items (Scrollable) */}
-        <nav className="flex-1 space-y-1 p-4 font-mono text-xs overflow-y-auto">
-          {navItems.map((item) => {
-            const isActive = item.exact
-              ? pathname === item.href
-              : pathname.startsWith(item.href)
-            const Icon = item.icon
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-3 rounded-md px-3 py-2.5 transition-colors ${
-                  isActive
-                    ? "bg-[var(--brass)]/20 font-semibold text-[var(--brass)] border border-[var(--brass)]/40"
-                    : "text-[var(--muted-custom)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{item.label}</span>
-              </Link>
-            )
-          })}
-        </nav>
+        <div className="flex-1 overflow-y-auto p-4">
+          <AdminNavigation pathname={pathname} />
+        </div>
 
         {/* Sidebar Footer (with Scrollbar) */}
         <div className="border-t rule p-4 shrink-0 overflow-y-auto max-h-48">
@@ -209,29 +250,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
         {/* Mobile Navigation Drawer */}
         {mobileOpen && (
           <div className="border-b rule bg-[var(--surface)] p-4 lg:hidden shrink-0 max-h-72 overflow-y-auto print:hidden">
-            <nav className="space-y-1 font-mono text-xs">
-              {navItems.map((item) => {
-                const isActive = item.exact
-                  ? pathname === item.href
-                  : pathname.startsWith(item.href)
-                const Icon = item.icon
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    className={`flex items-center gap-3 rounded-md px-3 py-2.5 transition-colors ${
-                      isActive
-                        ? "bg-[var(--brass)]/20 font-semibold text-[var(--brass)] border border-[var(--brass)]/40"
-                        : "text-[var(--muted-custom)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
-                    }`}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span>{item.label}</span>
-                  </Link>
-                )
-              })}
-            </nav>
+            <AdminNavigation pathname={pathname} onNavigate={() => setMobileOpen(false)} />
           </div>
         )}
 
