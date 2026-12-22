@@ -617,6 +617,43 @@ async function ensureSchema() {
           created_at timestamptz NOT NULL,
           UNIQUE(application_id, kind)
         );
+        CREATE TABLE IF NOT EXISTS quizzes (
+          id text PRIMARY KEY,
+          title text NOT NULL,
+          slug text NOT NULL UNIQUE,
+          description text NOT NULL DEFAULT '',
+          active boolean NOT NULL DEFAULT false,
+          created_at timestamptz NOT NULL,
+          updated_at timestamptz NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS quiz_questions (
+          id text PRIMARY KEY,
+          quiz_id text NOT NULL REFERENCES quizzes(id) ON DELETE CASCADE,
+          question_type text NOT NULL CHECK (question_type IN ('objective', 'theory')),
+          prompt text NOT NULL,
+          options jsonb NOT NULL DEFAULT '[]'::jsonb,
+          correct_option_index integer NOT NULL DEFAULT -1,
+          points integer NOT NULL DEFAULT 1,
+          position integer NOT NULL DEFAULT 0,
+          active boolean NOT NULL DEFAULT true,
+          created_at timestamptz NOT NULL,
+          updated_at timestamptz NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS quiz_questions_quiz_position_idx ON quiz_questions(quiz_id, position, created_at);
+        CREATE TABLE IF NOT EXISTS quiz_submissions (
+          id text PRIMARY KEY,
+          quiz_id text NOT NULL REFERENCES quizzes(id) ON DELETE RESTRICT,
+          full_name text NOT NULL,
+          email text NOT NULL,
+          phone text NOT NULL DEFAULT '',
+          score integer NOT NULL DEFAULT 0,
+          total_points integer NOT NULL DEFAULT 0,
+          percentage numeric(5,2) NOT NULL DEFAULT 0,
+          grading_status text NOT NULL DEFAULT 'graded' CHECK (grading_status IN ('graded', 'pending_review')),
+          answers jsonb NOT NULL DEFAULT '[]'::jsonb,
+          submitted_at timestamptz NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS quiz_submissions_quiz_date_idx ON quiz_submissions(quiz_id, submitted_at DESC);
         CREATE TABLE IF NOT EXISTS audit_logs (
           id text PRIMARY KEY,
           actor_id text NOT NULL DEFAULT '',
@@ -2897,6 +2934,234 @@ export async function createBlogComment(data: {
 export async function deleteBlogComment(commentId: string): Promise<boolean> {
   await ready()
   return (await sql`DELETE FROM blog_comments WHERE id = ${commentId} RETURNING id`).length > 0
+}
+
+export interface Quiz {
+  id: string
+  title: string
+  slug: string
+  description: string
+  active: boolean
+  created_at: string
+  updated_at: string
+  question_count: number
+  submission_count: number
+}
+
+export interface QuizQuestion {
+  id: string
+  quiz_id: string
+  question_type: "objective" | "theory"
+  prompt: string
+  options: string[]
+  correct_option_index: number
+  points: number
+  position: number
+  active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface QuizSubmission {
+  id: string
+  quiz_id: string
+  full_name: string
+  email: string
+  phone: string
+  score: number
+  total_points: number
+  percentage: number
+  grading_status: "graded" | "pending_review"
+  answers: Record<string, unknown>[]
+  submitted_at: string
+}
+
+function fromQuiz(row: any): Quiz {
+  return {
+    id: row.id,
+    title: row.title,
+    slug: row.slug,
+    description: row.description || "",
+    active: Boolean(row.active),
+    created_at: iso(row.created_at),
+    updated_at: iso(row.updated_at),
+    question_count: Number(row.question_count || 0),
+    submission_count: Number(row.submission_count || 0),
+  }
+}
+
+function fromQuizQuestion(row: any): QuizQuestion {
+  return {
+    id: row.id,
+    quiz_id: row.quiz_id,
+    question_type: row.question_type === "theory" ? "theory" : "objective",
+    prompt: row.prompt,
+    options: Array.isArray(row.options) ? row.options : [],
+    correct_option_index: Number(row.correct_option_index),
+    points: Number(row.points),
+    position: Number(row.position),
+    active: Boolean(row.active),
+    created_at: iso(row.created_at),
+    updated_at: iso(row.updated_at),
+  }
+}
+
+const quizSelect = sql`
+  SELECT q.*,
+    (SELECT count(*)::int FROM quiz_questions qq WHERE qq.quiz_id = q.id) AS question_count,
+    (SELECT count(*)::int FROM quiz_submissions qs WHERE qs.quiz_id = q.id) AS submission_count
+  FROM quizzes q
+`
+
+export async function getQuizzes(): Promise<Quiz[]> {
+  await ready()
+  const rows = await sql`${quizSelect} ORDER BY q.created_at DESC`
+  return rows.map(fromQuiz)
+}
+
+export async function getQuizById(id: string): Promise<Quiz | null> {
+  await ready()
+  const rows = await sql`${quizSelect} WHERE q.id = ${id} LIMIT 1`
+  return rows.length ? fromQuiz(rows[0]) : null
+}
+
+export async function getQuizBySlug(slug: string, activeOnly = true): Promise<Quiz | null> {
+  await ready()
+  const rows = activeOnly
+    ? await sql`${quizSelect} WHERE q.slug = ${slug} AND q.active = true LIMIT 1`
+    : await sql`${quizSelect} WHERE q.slug = ${slug} LIMIT 1`
+  return rows.length ? fromQuiz(rows[0]) : null
+}
+
+export async function createQuiz(data: { title: string; description?: string }): Promise<Quiz> {
+  await ready()
+  const id = crypto.randomUUID()
+  const slugBase = data.title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "quiz"
+  const slug = `${slugBase}-${id.slice(0, 8)}`
+  const now = new Date().toISOString()
+  await sql`
+    INSERT INTO quizzes (id, title, slug, description, active, created_at, updated_at)
+    VALUES (${id}, ${data.title.trim()}, ${slug}, ${(data.description || "").trim()}, false, ${now}, ${now})
+  `
+  return (await getQuizById(id))!
+}
+
+export async function setQuizActive(id: string, active: boolean): Promise<Quiz | null> {
+  await ready()
+  const rows = await sql`UPDATE quizzes SET active = ${active}, updated_at = ${new Date().toISOString()} WHERE id = ${id} RETURNING id`
+  return rows.length ? getQuizById(id) : null
+}
+
+export async function getQuizQuestions(quizId: string, activeOnly = false): Promise<QuizQuestion[]> {
+  await ready()
+  const rows = activeOnly
+    ? await sql`SELECT * FROM quiz_questions WHERE quiz_id = ${quizId} AND active = true ORDER BY position, created_at`
+    : await sql`SELECT * FROM quiz_questions WHERE quiz_id = ${quizId} ORDER BY position, created_at`
+  return rows.map(fromQuizQuestion)
+}
+
+export async function createQuizQuestion(quizId: string, data: {
+  question_type: "objective" | "theory"
+  prompt: string
+  options: string[]
+  correct_option_index: number
+  points: number
+}): Promise<QuizQuestion> {
+  await ready()
+  const id = crypto.randomUUID()
+  const now = new Date().toISOString()
+  const rows = await sql`SELECT COALESCE(MAX(position), -1) + 1 AS next_position FROM quiz_questions WHERE quiz_id = ${quizId}`
+  const position = Number(rows[0]?.next_position || 0)
+  const created = await sql`
+    INSERT INTO quiz_questions (id, quiz_id, question_type, prompt, options, correct_option_index, points, position, active, created_at, updated_at)
+    VALUES (${id}, ${quizId}, ${data.question_type}, ${data.prompt.trim()}, ${sql.json(data.options)}, ${data.correct_option_index}, ${data.points}, ${position}, true, ${now}, ${now})
+    RETURNING *
+  `
+  return fromQuizQuestion(created[0])
+}
+
+export async function setQuizQuestionActive(quizId: string, questionId: string, active: boolean): Promise<QuizQuestion | null> {
+  await ready()
+  const rows = await sql`
+    UPDATE quiz_questions SET active = ${active}, updated_at = ${new Date().toISOString()}
+    WHERE id = ${questionId} AND quiz_id = ${quizId} RETURNING *
+  `
+  return rows.length ? fromQuizQuestion(rows[0]) : null
+}
+
+export async function deleteQuizQuestion(quizId: string, questionId: string): Promise<boolean> {
+  await ready()
+  return (await sql`DELETE FROM quiz_questions WHERE id = ${questionId} AND quiz_id = ${quizId} RETURNING id`).length > 0
+}
+
+export async function getQuizSubmissions(quizId: string): Promise<QuizSubmission[]> {
+  await ready()
+  const rows = await sql`SELECT * FROM quiz_submissions WHERE quiz_id = ${quizId} ORDER BY submitted_at DESC`
+  return rows.map((row) => ({
+    id: row.id,
+    quiz_id: row.quiz_id,
+    full_name: row.full_name,
+    email: row.email,
+    phone: row.phone || "",
+    score: Number(row.score),
+    total_points: Number(row.total_points),
+    percentage: Number(row.percentage),
+    grading_status: row.grading_status,
+    answers: Array.isArray(row.answers) ? row.answers : [],
+    submitted_at: iso(row.submitted_at),
+  }))
+}
+
+export async function getPublicQuiz(slug: string) {
+  const quiz = await getQuizBySlug(slug, true)
+  if (!quiz) return null
+  const questions = await getQuizQuestions(quiz.id, true)
+  return {
+    id: quiz.id,
+    title: quiz.title,
+    description: quiz.description,
+    questions: questions.map(({ id, question_type, prompt, options, points }) => ({ id, question_type, prompt, options, points })),
+  }
+}
+
+export async function submitQuiz(slug: string, participant: { full_name: string; email: string; phone?: string }, answers: Record<string, unknown>) {
+  await ready()
+  const quiz = await getQuizBySlug(slug, true)
+  if (!quiz) return null
+  const questions = await getQuizQuestions(quiz.id, true)
+  if (!questions.length) throw new Error("This quiz has no active questions yet.")
+
+  let score = 0
+  const totalPoints = questions.reduce((total, question) => total + question.points, 0)
+  const hasTheory = questions.some((question) => question.question_type === "theory")
+  const savedAnswers = questions.map((question) => {
+    const rawAnswer = answers[question.id]
+    const selectedIndex = question.question_type === "objective" && rawAnswer !== null && rawAnswer !== undefined && rawAnswer !== "" && Number.isInteger(Number(rawAnswer)) ? Number(rawAnswer) : -1
+    const textAnswer = question.question_type === "theory" && typeof rawAnswer === "string" ? rawAnswer.slice(0, 10000) : ""
+    const isCorrect = question.question_type === "objective" && selectedIndex === question.correct_option_index
+    const pointsAwarded = isCorrect ? question.points : 0
+    score += pointsAwarded
+    return {
+      question_id: question.id,
+      question_type: question.question_type,
+      prompt: question.prompt,
+      options: question.options,
+      correct_option_index: question.correct_option_index,
+      selected_option_index: selectedIndex,
+      theory_answer: textAnswer,
+      points: question.points,
+      points_awarded: pointsAwarded,
+      is_correct: isCorrect,
+    }
+  })
+  const percentage = totalPoints > 0 ? Number(((score / totalPoints) * 100).toFixed(2)) : 0
+  const id = crypto.randomUUID()
+  const submittedAt = new Date().toISOString()
+  await sql`
+    INSERT INTO quiz_submissions (id, quiz_id, full_name, email, phone, score, total_points, percentage, grading_status, answers, submitted_at)
+    VALUES (${id}, ${quiz.id}, ${participant.full_name.trim()}, ${participant.email.trim().toLowerCase()}, ${(participant.phone || "").trim()}, ${score}, ${totalPoints}, ${percentage}, ${hasTheory ? "pending_review" : "graded"}, ${sql.json(savedAnswers)}, ${submittedAt})
+  `
+  return { id, score, total_points: totalPoints, percentage, grading_status: hasTheory ? "pending_review" : "graded" }
 }
 
 export default { ready }
