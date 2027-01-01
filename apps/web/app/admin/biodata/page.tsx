@@ -23,6 +23,7 @@ import {
   Send,
   Loader2,
   Pencil,
+  Fingerprint,
   X,
   Download,
 } from "lucide-react"
@@ -77,6 +78,7 @@ interface BioDataRecord {
   guarantor_2?: any
   staff_uid: string
   created_at: string
+  fingerprint_count?: number
 }
 
 export default function AdminBioDataListPage() {
@@ -592,6 +594,7 @@ export default function AdminBioDataListPage() {
                 <th className="px-4 py-3">Department & Role</th>
                 <th className="px-4 py-3">NIN</th>
                 <th className="px-4 py-3 text-center">ID Card</th>
+                <th className="px-4 py-3 text-center">Fingerprints</th>
                 <th className="px-4 py-3">Enrolled</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
@@ -599,7 +602,7 @@ export default function AdminBioDataListPage() {
             <tbody className="divide-y rule text-[var(--ink)]">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-[var(--muted-custom)]">
+                  <td colSpan={8} className="px-4 py-12 text-center text-[var(--muted-custom)]">
                     <div className="flex items-center justify-center gap-2">
                       <RefreshCw className="h-4 w-4 animate-spin text-[var(--brass)]" />
                       <span>Loading BioData records...</span>
@@ -608,7 +611,7 @@ export default function AdminBioDataListPage() {
                 </tr>
               ) : filteredItems.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-[var(--muted-custom)]">
+                  <td colSpan={8} className="px-4 py-12 text-center text-[var(--muted-custom)]">
                     {search || departmentFilter !== "all" || idCardFilter !== "all"
                       ? "No records matched your search filters."
                       : "No personnel biodata records enrolled yet."}
@@ -719,6 +722,13 @@ export default function AdminBioDataListPage() {
                         </button>
                       </td>
 
+                      {/* Fingerprint Enrollment */}
+                      <td className="px-4 py-3 text-center whitespace-nowrap">
+                        <span className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold ${rec.fingerprint_count ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500" : "border-amber-500/30 bg-amber-500/10 text-amber-500"}`}>
+                          {rec.fingerprint_count || 0}/4
+                        </span>
+                      </td>
+
                       {/* Enrolled Date */}
                       <td className="px-4 py-3 whitespace-nowrap text-[var(--muted-custom)]">
                         {rec.created_at
@@ -746,10 +756,21 @@ export default function AdminBioDataListPage() {
                           {canUpdate && (
                             <Link
                               href={`/admin/biodata/${rec.id}/edit`}
-                              className="rounded p-1.5 text-[var(--muted-custom)] hover:text-[var(--ink)] hover:bg-[var(--bg)] transition-colors"
-                              title="Edit Personnel Profile"
+                              className="inline-flex items-center gap-1 rounded border rule px-2 py-1.5 text-[var(--muted-custom)] hover:text-[var(--ink)] hover:bg-[var(--bg)] transition-colors"
+                              title="Edit Personnel Profile and Fingerprints"
                             >
                               <Pencil className="h-4 w-4" />
+                              <span>Edit</span>
+                            </Link>
+                          )}
+
+                          {canUpdate && (
+                            <Link
+                              href={`/admin/biodata/${rec.id}/edit#fingerprints`}
+                              className="rounded p-1.5 text-[var(--brass)] hover:bg-[var(--bg)] transition-colors"
+                              title="Manage Fingerprints"
+                            >
+                              <Fingerprint className="h-4 w-4" />
                             </Link>
                           )}
 

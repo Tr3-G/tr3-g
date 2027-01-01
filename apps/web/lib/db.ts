@@ -234,6 +234,7 @@ export interface GuarantorRecord {
 export interface BioData {
   _id?: string
   id?: string
+  fingerprint_count?: number
   staff_uid: string
   first_name: string
   last_name: string
@@ -509,6 +510,16 @@ async function ensureSchema() {
         );
         CREATE INDEX IF NOT EXISTS biodata_created_idx ON biodata(created_at DESC);
         CREATE INDEX IF NOT EXISTS biodata_staff_uid_idx ON biodata(staff_uid);
+        CREATE TABLE IF NOT EXISTS biodata_fingerprint_enrollments (
+          id text PRIMARY KEY,
+          biodata_id text NOT NULL REFERENCES biodata(id) ON DELETE CASCADE,
+          finger_slot integer NOT NULL CHECK (finger_slot BETWEEN 1 AND 4),
+          label text NOT NULL,
+          sample_ciphertext text NOT NULL,
+          created_at timestamptz NOT NULL,
+          updated_at timestamptz NOT NULL,
+          UNIQUE (biodata_id, finger_slot)
+        );
         CREATE TABLE IF NOT EXISTS guarantors (
           id text PRIMARY KEY,
           staff_uid text NOT NULL,
@@ -1025,6 +1036,77 @@ export async function deleteStaffMember(id: string): Promise<boolean> {
   return (await sql`DELETE FROM staff WHERE id = ${id} RETURNING id`).length > 0
 }
 
+export type BioDataFingerprintEnrollment = {
+  id: string
+  biodata_id: string
+  finger_slot: number
+  label: string
+  created_at: string
+  updated_at: string
+}
+
+function biometricKey() {
+  const encoded = process.env.BIOMETRIC_DATA_ENCRYPTION_KEY || process.env.PAYROLL_DATA_ENCRYPTION_KEY
+  if (!encoded) throw new Error("Fingerprint storage is not configured. Set BIOMETRIC_DATA_ENCRYPTION_KEY.")
+  const masterKey = Buffer.from(encoded, "base64")
+  if (masterKey.length !== 32) throw new Error("BIOMETRIC_DATA_ENCRYPTION_KEY must be a base64 encoded 32-byte key")
+  return crypto.createHash("sha256").update("tr3g-staff-biometric-encryption:v1\0").update(masterKey).digest()
+}
+
+function encryptFingerprintSample(biodataId: string, slot: number, sample: string) {
+  const iv = crypto.randomBytes(12)
+  const cipher = crypto.createCipheriv("aes-256-gcm", biometricKey(), iv)
+  cipher.setAAD(Buffer.from(`${biodataId}:${slot}`, "utf8"))
+  const encrypted = Buffer.concat([cipher.update(sample, "utf8"), cipher.final()])
+  return JSON.stringify({ iv: iv.toString("base64"), tag: cipher.getAuthTag().toString("base64"), data: encrypted.toString("base64") })
+}
+
+export async function getBioDataFingerprintEnrollments(biodataId: string): Promise<BioDataFingerprintEnrollment[]> {
+  await ready()
+  const rows = await sql`
+    SELECT id, biodata_id, finger_slot, label, created_at, updated_at
+    FROM biodata_fingerprint_enrollments
+    WHERE biodata_id = ${biodataId}
+    ORDER BY finger_slot ASC
+  `
+  return rows.map((row) => ({
+    id: row.id,
+    biodata_id: row.biodata_id,
+    finger_slot: Number(row.finger_slot),
+    label: row.label,
+    created_at: iso(row.created_at),
+    updated_at: iso(row.updated_at),
+  }))
+}
+
+export async function saveBioDataFingerprintEnrollment(biodataId: string, fingerSlot: number, label: string, sample: string): Promise<BioDataFingerprintEnrollment> {
+  await ready()
+  if (!Number.isInteger(fingerSlot) || fingerSlot < 1 || fingerSlot > 4) throw new Error("Finger slot must be between 1 and 4")
+  const now = new Date().toISOString()
+  const id = crypto.randomUUID()
+  const sampleCiphertext = encryptFingerprintSample(biodataId, fingerSlot, sample)
+  const rows = await sql`
+    INSERT INTO biodata_fingerprint_enrollments (id, biodata_id, finger_slot, label, sample_ciphertext, created_at, updated_at)
+    VALUES (${id}, ${biodataId}, ${fingerSlot}, ${label.trim()}, ${sampleCiphertext}, ${now}, ${now})
+    ON CONFLICT (biodata_id, finger_slot) DO UPDATE
+      SET label = EXCLUDED.label,
+          sample_ciphertext = EXCLUDED.sample_ciphertext,
+          updated_at = EXCLUDED.updated_at
+    RETURNING id, biodata_id, finger_slot, label, created_at, updated_at
+  `
+  const row = rows[0]!
+  return { ...row, finger_slot: Number(row.finger_slot), created_at: iso(row.created_at), updated_at: iso(row.updated_at) } as BioDataFingerprintEnrollment
+}
+
+export async function deleteBioDataFingerprintEnrollment(biodataId: string, fingerSlot: number): Promise<boolean> {
+  await ready()
+  return (await sql`
+    DELETE FROM biodata_fingerprint_enrollments
+    WHERE biodata_id = ${biodataId} AND finger_slot = ${fingerSlot}
+    RETURNING id
+  `).length > 0
+}
+
 export async function saveImageBytes(filename: string, mime: string, buffer: Buffer): Promise<string> {
   await ready()
   const id = idOf(undefined)
@@ -1196,6 +1278,7 @@ function fromBioData(row: any): BioData {
   return {
     _id: row.id,
     id: row.id,
+    fingerprint_count: Number(row.fingerprint_count || 0),
     staff_uid: row.staff_uid,
     first_name: row.first_name,
     last_name: row.last_name,
@@ -1322,7 +1405,12 @@ async function hydrateGuarantors(bio: BioData): Promise<BioData> {
 
 export async function getBioDataList(): Promise<BioData[]> {
   await ready()
-  const rows = await sql`SELECT * FROM biodata ORDER BY created_at DESC`
+  const rows = await sql`
+    SELECT biodata.*,
+      (SELECT COUNT(*)::integer FROM biodata_fingerprint_enrollments AS fingerprints WHERE fingerprints.biodata_id = biodata.id) AS fingerprint_count
+    FROM biodata
+    ORDER BY biodata.created_at DESC
+  `
   return rows.map(fromBioData)
 }
 

@@ -23,6 +23,7 @@ import {
 import { useAdminAuth } from "@/hooks/use-admin-auth"
 import { NIGERIA_STATES, getLgasForState } from "@/lib/nigeria-states"
 import { NIGERIAN_BANKS } from "@/lib/nigeria-banks"
+import FingerprintEnrollment from "@/components/admin/fingerprint-enrollment"
 
 const EDUCATION_LEVELS = [
   "Primary School Leaving Certificate (FSLC)",
@@ -1244,6 +1245,7 @@ export default function AdminBioDataEditPage() {
           </button>
         </div>
       </form>
+      <FingerprintEnrollment biodataId={id} />
     </div>
   )
 }
