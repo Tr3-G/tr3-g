@@ -111,10 +111,10 @@ export default function ContactPage() {
                 <div>
                   <h4 className="font-mono text-xs font-bold uppercase text-[var(--ink)]">Email Inquiries</h4>
                   <a
-                    href="mailto:info@tr3-g.com.ng"
+                    href="mailto:support@tr3-g.com.ng"
                     className="mt-1 block font-mono text-sm teal-text hover:underline"
                   >
-                    info@tr3-g.com.ng
+                    support@tr3-g.com.ng
                   </a>
                 </div>
               </div>

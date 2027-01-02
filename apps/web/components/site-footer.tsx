@@ -72,8 +72,8 @@ export function SiteFooter({ hasGallery = false }: { hasGallery?: boolean }) {
             <ul className="space-y-3 text-sm font-mono">
               <li className="flex items-center gap-2">
                 <Mail className="h-4 w-4 teal-text shrink-0" />
-                <a href="mailto:info@tr3-g.com.ng" className="hover:text-[var(--ink)] transition muted-text">
-                  info@tr3-g.com.ng
+                <a href="mailto:support@tr3-g.com.ng" className="hover:text-[var(--ink)] transition muted-text">
+                  support@tr3-g.com.ng
                 </a>
               </li>
               <li className="flex items-center gap-2">
