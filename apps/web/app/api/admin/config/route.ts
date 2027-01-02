@@ -41,6 +41,29 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "Invalid payload format" }, { status: 400 })
     }
 
+    const timeKeys = [
+      "attendance_clock_in_start",
+      "attendance_clock_in_end",
+      "attendance_clock_out_start",
+      "attendance_clock_out_end",
+    ] as const
+    const current = await getAllSystemConfigs()
+    const candidate = { ...current, ...body }
+    for (const key of timeKeys) {
+      if (typeof candidate[key] !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(candidate[key])) {
+        return NextResponse.json({ error: `${key} must use 24-hour HH:MM format.` }, { status: 400 })
+      }
+    }
+    if (candidate.attendance_clock_in_start >= candidate.attendance_clock_in_end) {
+      return NextResponse.json({ error: "Clock-in closing time must be later than the opening time." }, { status: 400 })
+    }
+    if (candidate.attendance_clock_out_start >= candidate.attendance_clock_out_end) {
+      return NextResponse.json({ error: "Clock-out closing time must be later than the opening time." }, { status: 400 })
+    }
+    if (body.attendance_min_shift_minutes !== undefined && (!Number.isInteger(body.attendance_min_shift_minutes) || body.attendance_min_shift_minutes < 60 || body.attendance_min_shift_minutes > 720)) {
+      return NextResponse.json({ error: "Minimum shift must be a whole number from 60 to 720 minutes." }, { status: 400 })
+    }
+
     const updatedKeys: string[] = []
 
     for (const [key, value] of Object.entries(body)) {

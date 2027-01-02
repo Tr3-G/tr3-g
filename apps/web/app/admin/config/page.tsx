@@ -36,6 +36,11 @@ interface ConfigState {
   public_careers_notice: string
   public_attendance_enabled: boolean
   public_attendance_notice: string
+  attendance_clock_in_start: string
+  attendance_clock_in_end: string
+  attendance_clock_out_start: string
+  attendance_clock_out_end: string
+  attendance_min_shift_minutes: number
   public_reports_enabled: boolean
   public_reports_notice: string
 }
@@ -47,6 +52,13 @@ export default function AdminConfigPage() {
   const [saving, setSaving] = React.useState(false)
   const [error, setError] = React.useState("")
   const [success, setSuccess] = React.useState("")
+  const [approvalStaff, setApprovalStaff] = React.useState<Array<{ id: string; staff_uid: string; first_name: string; last_name: string; other_name?: string }>>([])
+  const [approvals, setApprovals] = React.useState<Array<{ id: string; staff_uid: string; attendance_date: string; approved_checkout_at: string; reason: string; used_at: string | null }>>([])
+  const [approvalDate, setApprovalDate] = React.useState(() => new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" }))
+  const [approvalUid, setApprovalUid] = React.useState("")
+  const [approvalTime, setApprovalTime] = React.useState("")
+  const [approvalReason, setApprovalReason] = React.useState("")
+  const [approvalSaving, setApprovalSaving] = React.useState(false)
 
   const [config, setConfig] = React.useState<ConfigState>({
     public_biodata_create_enabled: true,
@@ -67,6 +79,11 @@ export default function AdminConfigPage() {
     public_attendance_enabled: true,
     public_attendance_notice:
       "Staff attendance clock-in and clock-out is currently unavailable or closed at the moment. Please contact your Operations supervisor.",
+    attendance_clock_in_start: "08:00",
+    attendance_clock_in_end: "11:00",
+    attendance_clock_out_start: "17:00",
+    attendance_clock_out_end: "23:59",
+    attendance_min_shift_minutes: 120,
     public_reports_enabled: true,
     public_reports_notice:
       "Staff incident and handover report submission is currently unavailable at the moment. Please reach out to administrative dispatch directly.",
@@ -128,6 +145,11 @@ export default function AdminConfigPage() {
           data.public_attendance_notice,
           "Staff attendance clock-in and clock-out is currently unavailable or closed at the moment. Please contact your Operations supervisor."
         ),
+        attendance_clock_in_start: cleanStr(data.attendance_clock_in_start, "08:00"),
+        attendance_clock_in_end: cleanStr(data.attendance_clock_in_end, "11:00"),
+        attendance_clock_out_start: cleanStr(data.attendance_clock_out_start, "17:00"),
+        attendance_clock_out_end: cleanStr(data.attendance_clock_out_end, "23:59"),
+        attendance_min_shift_minutes: Number(data.attendance_min_shift_minutes) || 120,
         public_reports_enabled: toBool(data.public_reports_enabled),
         public_reports_notice: cleanStr(
           data.public_reports_notice,
@@ -144,6 +166,55 @@ export default function AdminConfigPage() {
   React.useEffect(() => {
     loadConfig()
   }, [])
+
+  const loadCheckoutApprovals = React.useCallback(async (date = approvalDate) => {
+    try {
+      const response = await fetch(`/api/admin/attendance-checkout-approvals?date=${encodeURIComponent(date)}`)
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || "Could not load early checkout approvals")
+      setApprovalStaff(Array.isArray(data.staff) ? data.staff : [])
+      setApprovals(Array.isArray(data.approvals) ? data.approvals : [])
+    } catch (approvalError) {
+      setError(approvalError instanceof Error ? approvalError.message : "Could not load early checkout approvals")
+    }
+  }, [approvalDate])
+
+  React.useEffect(() => { void loadCheckoutApprovals() }, [loadCheckoutApprovals])
+
+  const saveCheckoutApproval = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setApprovalSaving(true)
+    setError("")
+    setSuccess("")
+    try {
+      const response = await fetch("/api/admin/attendance-checkout-approvals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ staff_uid: approvalUid, attendance_date: approvalDate, checkout_time: approvalTime, reason: approvalReason }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || "Could not save checkout approval")
+      setApprovalTime("")
+      setApprovalReason("")
+      setSuccess("Staff checkout approval saved.")
+      await loadCheckoutApprovals(approvalDate)
+    } catch (approvalError) {
+      setError(approvalError instanceof Error ? approvalError.message : "Could not save checkout approval")
+    } finally {
+      setApprovalSaving(false)
+    }
+  }
+
+  const deleteCheckoutApproval = async (id: string, date: string) => {
+    try {
+      const response = await fetch(`/api/admin/attendance-checkout-approvals?id=${encodeURIComponent(id)}&date=${encodeURIComponent(date)}`, { method: "DELETE" })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || "Could not remove approval")
+      setApprovals((current) => current.filter((approval) => approval.id !== id))
+    } catch (approvalError) {
+      setError(approvalError instanceof Error ? approvalError.message : "Could not remove approval")
+    }
+  }
 
   const handleSave = async (e?: React.FormEvent, customPayload?: Partial<ConfigState>) => {
     if (e) e.preventDefault()
@@ -918,6 +989,69 @@ export default function AdminConfigPage() {
           </div>
         </div>
       </div>
+
+      <section className="space-y-5 rounded-xl border rule bg-[var(--surface)] p-5 sm:p-6">
+        <div className="flex items-start gap-3 border-b rule pb-4">
+          <Clock className="mt-0.5 h-5 w-5 text-[var(--brass)]" />
+          <div>
+            <h2 className="font-heading text-lg font-bold text-[var(--ink)]">Attendance clock windows</h2>
+            <p className="mt-1 text-xs text-[var(--muted-custom)]">Times use Lagos local time. Clock actions outside these windows are rejected by the server.</p>
+          </div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {([
+            ["attendance_clock_in_start", "Clock-in opens"],
+            ["attendance_clock_in_end", "Clock-in closes"],
+            ["attendance_clock_out_start", "Regular clock-out opens"],
+            ["attendance_clock_out_end", "Clock-out closes"],
+          ] as const).map(([key, label]) => (
+            <label key={key} className="space-y-1.5 font-mono text-xs text-[var(--ink)]">
+              <span>{label}</span>
+              <input type="time" value={config[key]} disabled={!canUpdate} onChange={(event) => setConfig((current) => ({ ...current, [key]: event.target.value }))} className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2.5 text-sm focus:border-[var(--brass)] focus:outline-none disabled:opacity-60" />
+            </label>
+          ))}
+          <label className="space-y-1.5 font-mono text-xs text-[var(--ink)]">
+            <span>Minimum shift before checkout (minutes)</span>
+            <input type="number" min={60} max={720} step={15} value={config.attendance_min_shift_minutes} disabled={!canUpdate} onChange={(event) => setConfig((current) => ({ ...current, attendance_min_shift_minutes: Number(event.target.value) }))} className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2.5 text-sm focus:border-[var(--brass)] focus:outline-none disabled:opacity-60" />
+          </label>
+        </div>
+        <p className="text-[11px] text-[var(--muted-custom)]">The minimum shift defaults to two hours. A staff-specific approval may allow an earlier checkout after the administrator’s approved time.</p>
+
+        <div className="space-y-4 border-t rule pt-5">
+          <div>
+            <h3 className="font-heading text-base font-semibold text-[var(--ink)]">Approved early checkout</h3>
+            <p className="mt-1 text-xs text-[var(--muted-custom)]">Create a one-use exception for a staff member who has reported an early departure. Their fingerprint is still required.</p>
+          </div>
+          <form onSubmit={saveCheckoutApproval} className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+            <label className="space-y-1 font-mono text-xs text-[var(--ink)] xl:col-span-2">
+              <span>Staff member</span>
+              <select required value={approvalUid} onChange={(event) => setApprovalUid(event.target.value)} disabled={!canUpdate} className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2.5 text-xs focus:border-[var(--brass)] focus:outline-none">
+                <option value="">Select staff</option>
+                {approvalStaff.map((member) => <option key={member.id} value={member.staff_uid}>{member.first_name} {member.last_name} {member.other_name || ""} · {member.staff_uid}</option>)}
+              </select>
+            </label>
+            <label className="space-y-1 font-mono text-xs text-[var(--ink)]">
+              <span>Date</span>
+              <input required type="date" value={approvalDate} onChange={(event) => { setApprovalDate(event.target.value); void loadCheckoutApprovals(event.target.value) }} disabled={!canUpdate} className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2.5 text-xs focus:border-[var(--brass)] focus:outline-none" />
+            </label>
+            <label className="space-y-1 font-mono text-xs text-[var(--ink)]">
+              <span>Approved checkout time</span>
+              <input required type="time" value={approvalTime} onChange={(event) => setApprovalTime(event.target.value)} disabled={!canUpdate} className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2.5 text-xs focus:border-[var(--brass)] focus:outline-none" />
+            </label>
+            <button type="submit" disabled={!canUpdate || approvalSaving || !approvalUid || !approvalTime} className="self-end rounded-md bg-[var(--brass)] px-4 py-2.5 font-mono text-xs font-semibold text-black disabled:opacity-50">{approvalSaving ? "Saving…" : "Approve early checkout"}</button>
+            <label className="space-y-1 font-mono text-xs text-[var(--ink)] md:col-span-2 xl:col-span-5">
+              <span>Reason for approval</span>
+              <input required maxLength={500} value={approvalReason} onChange={(event) => setApprovalReason(event.target.value)} disabled={!canUpdate} placeholder="For example, approved medical appointment" className="w-full rounded-md border rule bg-[var(--bg)] px-3 py-2.5 text-xs focus:border-[var(--brass)] focus:outline-none" />
+            </label>
+          </form>
+          <div className="overflow-x-auto rounded-lg border rule">
+            <table className="w-full min-w-[640px] text-left text-xs">
+              <thead className="bg-[var(--bg)] font-mono uppercase text-[var(--muted-custom)]"><tr><th className="px-3 py-2">Staff UID</th><th className="px-3 py-2">Approved time</th><th className="px-3 py-2">Reason</th><th className="px-3 py-2">Status</th><th className="px-3 py-2" /></tr></thead>
+              <tbody>{approvals.length === 0 ? <tr><td colSpan={5} className="px-3 py-4 text-center text-[var(--muted-custom)]">No checkout exceptions for this date.</td></tr> : approvals.map((approval) => <tr key={approval.id} className="border-t rule"><td className="px-3 py-2 font-mono">{approval.staff_uid}</td><td className="px-3 py-2">{new Date(approval.approved_checkout_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" })}</td><td className="px-3 py-2">{approval.reason}</td><td className="px-3 py-2">{approval.used_at ? "Used" : "Available"}</td><td className="px-3 py-2 text-right">{!approval.used_at && canUpdate && <button type="button" onClick={() => void deleteCheckoutApproval(approval.id, approval.attendance_date)} className="text-red-400 hover:text-red-300">Remove</button>}</td></tr>)}</tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
       {/* Save Action Footer */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-lg border rule bg-[var(--surface)] p-5">

@@ -566,6 +566,20 @@ async function ensureSchema() {
         CREATE INDEX IF NOT EXISTS attendance_date_idx ON attendance(date DESC);
         CREATE INDEX IF NOT EXISTS attendance_staff_uid_idx ON attendance(staff_uid);
         CREATE INDEX IF NOT EXISTS attendance_created_idx ON attendance(created_at DESC);
+        CREATE TABLE IF NOT EXISTS attendance_checkout_approvals (
+          id text PRIMARY KEY,
+          staff_uid text NOT NULL,
+          attendance_date date NOT NULL,
+          approved_checkout_at timestamptz NOT NULL,
+          reason text NOT NULL DEFAULT '',
+          approved_by_id text NOT NULL DEFAULT '',
+          approved_by_name text NOT NULL DEFAULT '',
+          used_at timestamptz,
+          created_at timestamptz NOT NULL DEFAULT NOW(),
+          updated_at timestamptz NOT NULL DEFAULT NOW(),
+          UNIQUE (staff_uid, attendance_date)
+        );
+        CREATE INDEX IF NOT EXISTS attendance_checkout_approvals_date_idx ON attendance_checkout_approvals(attendance_date, used_at);
         CREATE TABLE IF NOT EXISTS reports (
           id text PRIMARY KEY,
           staff_uid text NOT NULL,
@@ -771,6 +785,11 @@ async function ensureSchema() {
           ('public_careers_notice', '"Our careers portal is currently undergoing updates and not accepting open applications at the moment. Please check back soon."'::jsonb, 'Message displayed when public careers page is disabled'),
           ('public_attendance_enabled', 'true'::jsonb, 'Toggle whether the staff attendance clock-in/out kiosk is active and accepting logs'),
           ('public_attendance_notice', '"Staff attendance clock-in and clock-out is currently unavailable or closed at the moment. Please contact your Operations supervisor."'::jsonb, 'Message displayed when attendance logging is disabled'),
+          ('attendance_clock_in_start', '"08:00"'::jsonb, 'Earliest local time staff may clock in'),
+          ('attendance_clock_in_end', '"11:00"'::jsonb, 'Latest local time staff may clock in'),
+          ('attendance_clock_out_start', '"17:00"'::jsonb, 'Earliest local time staff may clock out'),
+          ('attendance_clock_out_end', '"23:59"'::jsonb, 'Latest local time staff may clock out'),
+          ('attendance_min_shift_minutes', '120'::jsonb, 'Minimum time between clock-in and regular clock-out'),
           ('public_reports_enabled', 'true'::jsonb, 'Toggle whether staff incident and shift handover reports can be submitted'),
           ('public_reports_notice', '"Staff incident and handover report submission is currently unavailable at the moment. Please reach out to administrative dispatch directly."'::jsonb, 'Message displayed when report submission is disabled'),
           ('public_guarantor_enabled', 'true'::jsonb, 'Toggle whether the public Guarantor attestation form is open and accepting submissions'),
@@ -1061,6 +1080,15 @@ function encryptFingerprintSample(biodataId: string, slot: number, sample: strin
   return JSON.stringify({ iv: iv.toString("base64"), tag: cipher.getAuthTag().toString("base64"), data: encrypted.toString("base64") })
 }
 
+function decryptFingerprintSample(biodataId: string, slot: number, ciphertext: string) {
+  const payload = JSON.parse(ciphertext) as { iv?: string; tag?: string; data?: string }
+  if (!payload.iv || !payload.tag || !payload.data) throw new Error("Stored fingerprint sample is malformed")
+  const decipher = crypto.createDecipheriv("aes-256-gcm", biometricKey(), Buffer.from(payload.iv, "base64"))
+  decipher.setAAD(Buffer.from(`${biodataId}:${slot}`, "utf8"))
+  decipher.setAuthTag(Buffer.from(payload.tag, "base64"))
+  return Buffer.concat([decipher.update(Buffer.from(payload.data, "base64")), decipher.final()]).toString("utf8")
+}
+
 export async function getBioDataFingerprintEnrollments(biodataId: string): Promise<BioDataFingerprintEnrollment[]> {
   await ready()
   const rows = await sql`
@@ -1077,6 +1105,24 @@ export async function getBioDataFingerprintEnrollments(biodataId: string): Promi
     created_at: iso(row.created_at),
     updated_at: iso(row.updated_at),
   }))
+}
+
+export async function getBioDataFingerprintSamples(biodataId: string): Promise<Array<{ finger_slot: number; label: string; sample: string }>> {
+  await ready()
+  const rows = await sql`
+    SELECT finger_slot, label, sample_ciphertext
+    FROM biodata_fingerprint_enrollments
+    WHERE biodata_id = ${biodataId}
+    ORDER BY finger_slot ASC
+  `
+  return rows.map((row) => {
+    const fingerSlot = Number(row.finger_slot)
+    return {
+      finger_slot: fingerSlot,
+      label: row.label,
+      sample: decryptFingerprintSample(biodataId, fingerSlot, row.sample_ciphertext),
+    }
+  })
 }
 
 export async function saveBioDataFingerprintEnrollment(biodataId: string, fingerSlot: number, label: string, sample: string): Promise<BioDataFingerprintEnrollment> {
@@ -1769,6 +1815,25 @@ export async function lookupStaffForAttendance(query: string): Promise<BioData |
   return null
 }
 
+export async function getAttendanceStaffList(): Promise<Array<Pick<BioData, "id" | "staff_uid" | "first_name" | "last_name" | "other_name" | "designation" | "department">>> {
+  await ready()
+  const rows = await sql`
+    SELECT id, staff_uid, first_name, last_name, other_name, designation, department
+    FROM biodata
+    WHERE COALESCE(TRIM(staff_uid), '') <> ''
+    ORDER BY first_name ASC, last_name ASC
+  `
+  return rows.map((row: any) => ({
+    id: row.id,
+    staff_uid: row.staff_uid,
+    first_name: row.first_name || "",
+    last_name: row.last_name || "",
+    other_name: row.other_name || "",
+    designation: row.designation || "",
+    department: row.department || "",
+  }))
+}
+
 export async function getTodayAttendance(staffUid: string, dateStr?: string): Promise<AttendanceRecord | null> {
   await ready()
   const targetDate = dateStr || getTodayDateString()
@@ -1849,7 +1914,7 @@ export async function checkInStaff(params: {
   return { attendance: fromAttendance(rows[0]), alreadyCheckedIn: false }
 }
 
-export async function checkOutStaff(attendanceId: string, notes?: string): Promise<AttendanceRecord | null> {
+export async function checkOutStaff(attendanceId: string, notes?: string, approvalId?: string): Promise<AttendanceRecord | null> {
   await ready()
   const rows = await sql`SELECT * FROM attendance WHERE id = ${attendanceId} LIMIT 1`
   if (rows.length === 0) return null
@@ -1859,19 +1924,136 @@ export async function checkOutStaff(attendanceId: string, notes?: string): Promi
   const checkIn = new Date(record.check_in_time)
   const now = new Date()
   const durationMinutes = Math.max(0, Math.round((now.getTime() - checkIn.getTime()) / 60000))
+  const checkoutAlreadyHandled = "ATTENDANCE_CHECKOUT_ALREADY_HANDLED"
+  try {
+    const updated = await sql.begin(async (transaction) => {
+      if (approvalId) {
+        const consumed = await transaction`
+          UPDATE attendance_checkout_approvals
+          SET used_at = ${now}, updated_at = ${now}
+          WHERE id = ${approvalId}
+            AND UPPER(staff_uid) = ${String(record.staff_uid).toUpperCase()}
+            AND attendance_date = ${String(record.date).slice(0, 10)}::date
+            AND used_at IS NULL
+            AND approved_checkout_at <= ${now}
+          RETURNING id
+        `
+        if (!consumed.length) throw new Error(checkoutAlreadyHandled)
+      }
+      const updatedRows = await transaction`
+        UPDATE attendance
+        SET check_out_time = ${now},
+            duration_minutes = ${durationMinutes},
+            status = 'completed',
+            notes = CASE WHEN ${notes || ""} != '' THEN ${notes || ""} ELSE notes END,
+            updated_at = ${now}
+        WHERE id = ${attendanceId} AND check_out_time IS NULL
+        RETURNING *
+      `
+      if (!updatedRows.length) throw new Error(checkoutAlreadyHandled)
+      return updatedRows[0]
+    })
+    return fromAttendance(updated)
+  } catch (error) {
+    if (error instanceof Error && error.message === checkoutAlreadyHandled) return null
+    throw error
+  }
+}
 
-  const updatedRows = await sql`
-    UPDATE attendance
-    SET check_out_time = ${now},
-        duration_minutes = ${durationMinutes},
-        status = 'completed',
-        notes = CASE WHEN ${notes || ""} != '' THEN ${notes || ""} ELSE notes END,
-        updated_at = ${now}
-    WHERE id = ${attendanceId}
+export interface AttendanceCheckoutApproval {
+  id: string
+  staff_uid: string
+  attendance_date: string
+  approved_checkout_at: string
+  reason: string
+  approved_by_id: string
+  approved_by_name: string
+  used_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export async function getAttendanceCheckoutApprovals(date?: string): Promise<AttendanceCheckoutApproval[]> {
+  await ready()
+  const targetDate = date || getTodayDateString()
+  const rows = await sql`
+    SELECT * FROM attendance_checkout_approvals
+    WHERE attendance_date = ${targetDate}::date
+    ORDER BY approved_checkout_at ASC, staff_uid ASC
+  `
+  return rows.map((row: any) => ({
+    id: row.id,
+    staff_uid: row.staff_uid,
+    attendance_date: String(row.attendance_date).slice(0, 10),
+    approved_checkout_at: iso(row.approved_checkout_at),
+    reason: row.reason || "",
+    approved_by_id: row.approved_by_id || "",
+    approved_by_name: row.approved_by_name || "",
+    used_at: row.used_at ? iso(row.used_at) : null,
+    created_at: iso(row.created_at),
+    updated_at: iso(row.updated_at),
+  }))
+}
+
+export async function upsertAttendanceCheckoutApproval(input: {
+  staff_uid: string
+  attendance_date: string
+  approved_checkout_at: Date
+  reason: string
+  approved_by_id: string
+  approved_by_name: string
+}): Promise<AttendanceCheckoutApproval> {
+  await ready()
+  const rows = await sql`
+    INSERT INTO attendance_checkout_approvals (
+      id, staff_uid, attendance_date, approved_checkout_at, reason, approved_by_id, approved_by_name, created_at, updated_at
+    ) VALUES (
+      ${crypto.randomUUID()}, ${input.staff_uid.toUpperCase()}, ${input.attendance_date}::date, ${input.approved_checkout_at},
+      ${input.reason}, ${input.approved_by_id}, ${input.approved_by_name}, NOW(), NOW()
+    )
+    ON CONFLICT (staff_uid, attendance_date) DO UPDATE SET
+      approved_checkout_at = EXCLUDED.approved_checkout_at,
+      reason = EXCLUDED.reason,
+      approved_by_id = EXCLUDED.approved_by_id,
+      approved_by_name = EXCLUDED.approved_by_name,
+      used_at = NULL,
+      updated_at = NOW()
     RETURNING *
   `
-  if (updatedRows.length === 0) return null
-  return fromAttendance(updatedRows[0])
+  const row = rows[0]
+  if (!row) throw new Error("Checkout approval could not be saved")
+  return {
+    id: row.id,
+    staff_uid: row.staff_uid,
+    attendance_date: String(row.attendance_date).slice(0, 10),
+    approved_checkout_at: iso(row.approved_checkout_at),
+    reason: row.reason || "",
+    approved_by_id: row.approved_by_id || "",
+    approved_by_name: row.approved_by_name || "",
+    used_at: row.used_at ? iso(row.used_at) : null,
+    created_at: iso(row.created_at),
+    updated_at: iso(row.updated_at),
+  }
+}
+
+export async function consumeAttendanceCheckoutApproval(staffUid: string, date: string, now: Date): Promise<boolean> {
+  await ready()
+  const rows = await sql`
+    UPDATE attendance_checkout_approvals
+    SET used_at = ${now}, updated_at = ${now}
+    WHERE UPPER(staff_uid) = ${staffUid.toUpperCase()}
+      AND attendance_date = ${date}::date
+      AND used_at IS NULL
+      AND approved_checkout_at <= ${now}
+    RETURNING id
+  `
+  return rows.length > 0
+}
+
+export async function deleteAttendanceCheckoutApproval(id: string): Promise<boolean> {
+  await ready()
+  const rows = await sql`DELETE FROM attendance_checkout_approvals WHERE id = ${id} RETURNING id`
+  return rows.length > 0
 }
 
 export async function getAttendanceLogs(filters?: {

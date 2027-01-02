@@ -767,10 +767,11 @@ export default function AdminBioDataListPage() {
                           {canUpdate && (
                             <Link
                               href={`/admin/biodata/${rec.id}/edit#fingerprints`}
-                              className="rounded p-1.5 text-[var(--brass)] hover:bg-[var(--bg)] transition-colors"
-                              title="Manage Fingerprints"
+                              className="inline-flex items-center gap-1 rounded border border-[var(--brass)]/30 px-2 py-1.5 text-[var(--brass)] hover:bg-[var(--brass)]/10 transition-colors"
+                              title={rec.fingerprint_count ? "Manage Fingerprints" : "Add Biometric"}
                             >
                               <Fingerprint className="h-4 w-4" />
+                              <span>{rec.fingerprint_count ? "Manage biometric" : "Add biometric"}</span>
                             </Link>
                           )}
 

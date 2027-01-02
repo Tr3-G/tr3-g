@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import AttendanceFingerprintScan from "@/components/attendance-fingerprint-scan"
 import {
   Clock,
   UserCheck,
@@ -14,10 +15,6 @@ import {
   Search,
   Building,
   Briefcase,
-  FileText,
-  Calendar,
-  Sparkles,
-  ArrowRight,
   RefreshCw,
   Shield,
   Loader2,
@@ -64,6 +61,7 @@ export default function AttendanceKioskPage() {
   const [isCheckedIn, setIsCheckedIn] = React.useState(false)
   const [isCheckedOut, setIsCheckedOut] = React.useState(false)
   const [actionSuccess, setActionSuccess] = React.useState<string | null>(null)
+  const [fingerprintSample, setFingerprintSample] = React.useState("")
 
   const inputRef = React.useRef<HTMLInputElement>(null)
 
@@ -153,6 +151,7 @@ export default function AttendanceKioskPage() {
         body: JSON.stringify({
           staff_uid: staff.staff_uid,
           action: actionType,
+          fingerprint_sample: fingerprintSample,
         }),
       })
 
@@ -190,6 +189,7 @@ export default function AttendanceKioskPage() {
     setIsCheckedIn(false)
     setIsCheckedOut(false)
     setActionSuccess(null)
+    setFingerprintSample("")
     setError("")
     setInputUid("")
     setTimeout(() => {
@@ -289,7 +289,7 @@ export default function AttendanceKioskPage() {
             Staff Clock-In / Clock-Out
           </h1>
           <p className="font-mono text-xs text-[var(--muted-custom)] max-w-md mx-auto">
-            Scan or enter your Staff ID to verify identity and record daily office attendance.
+            Enter your Staff ID and scan a registered finger for clock-in or clock-out.
           </p>
         </div>
 
@@ -341,9 +341,11 @@ export default function AttendanceKioskPage() {
               </p>
             </div>
 
+            <AttendanceFingerprintScan onCaptured={setFingerprintSample} />
+
             <button
               type="submit"
-              disabled={loading || !inputUid.trim()}
+              disabled={loading || !inputUid.trim() || !fingerprintSample}
               className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--brass)] py-3.5 px-6 font-mono text-sm font-bold text-black transition-all hover:opacity-90 disabled:opacity-50 shadow-md cursor-pointer"
             >
               {loading ? (
@@ -354,29 +356,12 @@ export default function AttendanceKioskPage() {
               ) : (
                 <>
                   <UserCheck className="h-4 w-4" />
-                  <span>Verify Identity & Proceed</span>
+                  <span>Verify Staff ID and Fingerprint</span>
                 </>
               )}
             </button>
           </form>
 
-          {/* Quick Links */}
-          <div className="flex items-center justify-between border-t rule pt-4 font-mono text-xs">
-            <Link
-              href="/attendance/logs"
-              className="text-[var(--muted-custom)] hover:text-[var(--brass)] transition-colors flex items-center gap-1"
-            >
-              <FileText className="h-3.5 w-3.5" />
-              <span>View Today's Attendance Logs</span>
-            </Link>
-
-            <Link
-              href="/public/bio-data/create-new"
-              className="text-[var(--muted-custom)] hover:text-[var(--ink)] transition-colors"
-            >
-              Need Staff Enrollment? →
-            </Link>
-          </div>
         </div>
       </div>
 
@@ -468,7 +453,7 @@ export default function AttendanceKioskPage() {
 
                     <button
                       onClick={() => handleAttendanceAction("check_in")}
-                      disabled={actionLoading}
+                      disabled={actionLoading || !fingerprintSample}
                       className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-500 py-4 px-6 font-mono text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 cursor-pointer"
                     >
                       {actionLoading ? (
@@ -510,7 +495,7 @@ export default function AttendanceKioskPage() {
 
                     <button
                       onClick={() => handleAttendanceAction("check_out")}
-                      disabled={actionLoading}
+                      disabled={actionLoading || !fingerprintSample}
                       className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--brass)] py-4 px-6 font-mono text-sm font-bold text-black shadow-lg transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 cursor-pointer"
                     >
                       {actionLoading ? (

@@ -9,9 +9,11 @@
     "format": "turbo format",
     "typecheck": "turbo typecheck",
     "db:seed": "npm --workspace web run migrate:nedb",
-    "db:migrate": "npm --workspace web run db:migrate"
+    "db:migrate": "npm --workspace web run db:migrate",
+    "db:migrate:quizzes": "npm --workspace web run db:migrate:quizzes"
   },
   "devDependencies": {
+    "@prisma/prisma7": "^7.10.1",
     "@workspace/eslint-config": "*",
     "@workspace/typescript-config": "*",
     "prettier": "^3.9.10",
