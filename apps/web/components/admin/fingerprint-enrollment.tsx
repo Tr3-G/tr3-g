@@ -1,36 +1,15 @@
 "use client"
 
 import * as React from "react"
-import Script from "next/script"
 import { Fingerprint, Loader2, ScanLine, ShieldCheck, Trash2 } from "lucide-react"
+import DigitalPersonaDeviceScripts, { type DigitalPersonaFingerprintReader } from "@/components/digitalpersona-device-scripts"
 
 type Enrollment = { id: string; finger_slot: number; label: string; updated_at: string }
-type FingerprintSample = { Data?: string }
-type FingerprintEvent = { deviceUid: string; samples: string; quality?: number }
-type DigitalPersonaWebApi = {
-  enumerateDevices: () => Promise<string[]>
-  startAcquisition: (format: number, deviceUid?: string) => Promise<void>
-  stopAcquisition: (deviceUid?: string) => Promise<void>
-  onSamplesAcquired?: (event: FingerprintEvent) => void
-  onDeviceConnected?: () => void
-  onDeviceDisconnected?: () => void
-  onCommunicationFailed?: () => void
-}
-
-declare global {
-  interface Window {
-    Fingerprint?: {
-      WebApi: new () => DigitalPersonaWebApi
-      SampleFormat: { PngImage: number }
-    }
-  }
-}
 
 const slots = [1, 2, 3, 4]
 
 export default function FingerprintEnrollment({ biodataId }: { biodataId: string }) {
-  const [sdkLoaded, setSdkLoaded] = React.useState(false)
-  const [clientScriptLoaded, setClientScriptLoaded] = React.useState(false)
+  const [webSdkLoaded, setWebSdkLoaded] = React.useState(false)
   const [enrollments, setEnrollments] = React.useState<Enrollment[]>([])
   const [labels, setLabels] = React.useState<Record<number, string>>({ 1: "Finger 1", 2: "Finger 2", 3: "Finger 3", 4: "Finger 4" })
   const [deviceId, setDeviceId] = React.useState("")
@@ -39,7 +18,7 @@ export default function FingerprintEnrollment({ biodataId }: { biodataId: string
   const [deviceStatus, setDeviceStatus] = React.useState("Checking reader")
   const [error, setError] = React.useState("")
   const [notice, setNotice] = React.useState("")
-  const apiRef = React.useRef<DigitalPersonaWebApi | null>(null)
+  const apiRef = React.useRef<DigitalPersonaFingerprintReader | null>(null)
   const captureHandledRef = React.useRef(false)
 
   const loadEnrollments = React.useCallback(async () => {
@@ -64,36 +43,46 @@ export default function FingerprintEnrollment({ biodataId }: { biodataId: string
   React.useEffect(() => { void loadEnrollments() }, [loadEnrollments])
 
   React.useEffect(() => {
-    if (!sdkLoaded || !clientScriptLoaded || !window.Fingerprint) return
-    const api = new window.Fingerprint.WebApi()
-    apiRef.current = api
-    api.onDeviceConnected = () => {
-      void api.enumerateDevices().then((devices) => {
+    if (!webSdkLoaded) return
+    const deviceApi = window.dp?.devices
+    if (!deviceApi) {
+      setDeviceStatus("Fingerprint library unavailable")
+      setError("Could not initialize the DigitalPersona devices library. Reload the page and try again.")
+      return
+    }
+    const reader = new deviceApi.FingerprintReader()
+    apiRef.current = reader
+
+    const updateDevices = async (activeReader: DigitalPersonaFingerprintReader) => {
+      try {
+        const devices = await activeReader.enumerateDevices()
         const id = devices[0] || ""
         setDeviceId(id)
         setDeviceStatus(id ? "Reader connected" : "Reader not detected")
-      })
+      } catch {
+        setDeviceId("")
+        setDeviceStatus("HID client unavailable")
+      }
     }
-    api.onDeviceDisconnected = () => {
+
+    reader.onDeviceConnected = () => { void updateDevices(reader) }
+    reader.onDeviceDisconnected = () => {
       setDeviceId("")
       setDeviceStatus("Reader not detected")
     }
-    api.onCommunicationFailed = () => setError("Could not reach the DigitalPersona client. Install or start the HID Authentication Device Client on this PC, then reload this page.")
-    void api.enumerateDevices()
-      .then((devices) => {
-        const id = devices[0] || ""
-        setDeviceId(id)
-        setDeviceStatus(id ? "Reader connected" : "Reader not detected")
-      })
-      .catch(() => {
-        setDeviceId("")
-        setDeviceStatus("HID client unavailable")
-      })
+    reader.onCommunicationFailed = () => {
+      setDeviceId("")
+      setDeviceStatus("HID client unavailable")
+      setError("Could not reach the DigitalPersona client. Install or start the HID Authentication Device Client on this PC, then reload this page.")
+    }
+    void updateDevices(reader)
+
     return () => {
       apiRef.current = null
-      if (api.stopAcquisition) void api.stopAcquisition().catch(() => undefined)
+      void reader.stopAcquisition().catch(() => undefined)
+      reader.off()
     }
-  }, [sdkLoaded, clientScriptLoaded])
+  }, [webSdkLoaded])
 
   const saveCapture = React.useCallback(async (slot: number, data: string) => {
     const response = await fetch(`/api/admin/biodata/${biodataId}/fingerprints`, {
@@ -111,7 +100,7 @@ export default function FingerprintEnrollment({ biodataId }: { biodataId: string
     setError("")
     setNotice("")
     const api = apiRef.current
-    if (!api || !window.Fingerprint) {
+    if (!api) {
       setError("Fingerprint support has not loaded. Reload the page and try again.")
       return
     }
@@ -127,10 +116,9 @@ export default function FingerprintEnrollment({ biodataId }: { biodataId: string
         if (captureHandledRef.current) return
         captureHandledRef.current = true
         try {
-          const samples = JSON.parse(event.samples) as FingerprintSample[]
-          const sample = samples.find((item) => typeof item.Data === "string")?.Data
+          const sample = event.samples.find((item) => typeof item.Data === "string" && item.Data.length > 0)?.Data
           if (!sample) throw new Error("The scanner did not return a fingerprint sample. Try placing the finger again.")
-          await api.stopAcquisition(event.deviceUid)
+          await api.stopAcquisition(event.deviceId)
           await saveCapture(slot, sample)
         } catch (captureError) {
           setError(captureError instanceof Error ? captureError.message : "Could not save the fingerprint")
@@ -138,7 +126,9 @@ export default function FingerprintEnrollment({ biodataId }: { biodataId: string
           setScanningSlot(null)
         }
       }
-      await api.startAcquisition(window.Fingerprint.SampleFormat.PngImage, scanner)
+      const sampleFormat = window.dp?.devices?.SampleFormat.PngImage
+      if (sampleFormat === undefined) throw new Error("The DigitalPersona devices library is unavailable. Reload the page and try again.")
+      await api.startAcquisition(sampleFormat, scanner)
     } catch (scanError) {
       setScanningSlot(null)
       setError(scanError instanceof Error ? scanError.message : "Fingerprint scan failed")
@@ -161,17 +151,9 @@ export default function FingerprintEnrollment({ biodataId }: { biodataId: string
 
   return (
     <section id="fingerprints" className="scroll-mt-24 rounded-xl border rule bg-[var(--surface)] p-6 shadow-sm">
-      <Script
-        src="https://unpkg.com/@digitalpersona/websdk@1.1.1/dist/websdk.client.ui.js"
-        strategy="afterInteractive"
-        onLoad={() => setClientScriptLoaded(true)}
+      <DigitalPersonaDeviceScripts
+        onReady={() => setWebSdkLoaded(true)}
         onError={() => setError("Could not load the DigitalPersona browser client library.")}
-      />
-      <Script
-        src="https://unpkg.com/@digitalpersona/fingerprint@1.0.0/dist/fingerprint.sdk.js"
-        strategy="afterInteractive"
-        onLoad={() => setSdkLoaded(true)}
-        onError={() => setError("Could not load the DigitalPersona fingerprint library.")}
       />
 
       <div className="flex flex-wrap items-start justify-between gap-4 border-b rule pb-4">
@@ -234,7 +216,7 @@ export default function FingerprintEnrollment({ biodataId }: { biodataId: string
       </div>
 
       <p className="mt-4 text-[10px] leading-relaxed text-[var(--muted-custom)]">
-        This browser capture requires HID Authentication Device Client on the Windows PC connected to the scanner. The current enrollment stores encrypted captures for future matching integration.
+        This browser capture requires HID Authentication Device Client on the Windows PC connected to the scanner. Captures are encrypted before storage and checked by the configured matcher during attendance.
         {" "}<a href="https://digitalpersona.hidglobal.com/lite-client/" target="_blank" rel="noreferrer" className="text-[var(--brass)] underline">Get the HID client</a>.
       </p>
     </section>

@@ -1,57 +1,65 @@
 "use client"
 
 import * as React from "react"
-import Script from "next/script"
 import { Fingerprint, Loader2, ScanLine } from "lucide-react"
-
-type FingerprintApi = {
-  enumerateDevices: () => Promise<string[]>
-  startAcquisition: (format: number, deviceUid?: string) => Promise<void>
-  stopAcquisition: (deviceUid?: string) => Promise<void>
-  onSamplesAcquired?: (event: { deviceUid: string; samples: string }) => void
-  onDeviceDisconnected?: () => void
-  onCommunicationFailed?: () => void
-}
-
-type FingerprintWindow = Window & { Fingerprint?: { WebApi: new () => FingerprintApi; SampleFormat: { PngImage: number } } }
+import DigitalPersonaDeviceScripts, { type DigitalPersonaFingerprintReader } from "@/components/digitalpersona-device-scripts"
 
 export default function AttendanceFingerprintScan({ onCaptured }: { onCaptured: (sample: string) => void }) {
-  const [sdkLoaded, setSdkLoaded] = React.useState(false)
-  const [clientLoaded, setClientLoaded] = React.useState(false)
+  const [webSdkLoaded, setWebSdkLoaded] = React.useState(false)
   const [deviceId, setDeviceId] = React.useState("")
   const [deviceStatus, setDeviceStatus] = React.useState("Checking reader")
   const [scanning, setScanning] = React.useState(false)
   const [captured, setCaptured] = React.useState(false)
   const [error, setError] = React.useState("")
-  const apiRef = React.useRef<FingerprintApi | null>(null)
+  const apiRef = React.useRef<DigitalPersonaFingerprintReader | null>(null)
   const handledRef = React.useRef(false)
 
   React.useEffect(() => {
-    const fingerprint = (window as FingerprintWindow).Fingerprint
-    if (!sdkLoaded || !clientLoaded || !fingerprint) return
-    const api = new fingerprint.WebApi()
-    apiRef.current = api
-    api.onDeviceDisconnected = () => { setDeviceId(""); setDeviceStatus("Reader not detected") }
-    api.onCommunicationFailed = () => setDeviceStatus("HID client unavailable")
-    void api.enumerateDevices().then((devices) => {
-      const id = devices[0] || ""
-      setDeviceId(id)
-      setDeviceStatus(id ? "Reader connected" : "Reader not detected")
-    }).catch(() => setDeviceStatus("HID client unavailable"))
+    if (!webSdkLoaded) return
+    const deviceApi = window.dp?.devices
+    if (!deviceApi) {
+      setDeviceStatus("Fingerprint library unavailable")
+      setError("Could not initialize the DigitalPersona devices library. Reload the page and try again.")
+      return
+    }
+    const reader = new deviceApi.FingerprintReader()
+    apiRef.current = reader
+
+    const updateDevices = async (activeReader: DigitalPersonaFingerprintReader) => {
+      try {
+        const devices = await activeReader.enumerateDevices()
+        const id = devices[0] || ""
+        setDeviceId(id)
+        setDeviceStatus(id ? "Reader connected" : "Reader not detected")
+      } catch {
+        setDeviceId("")
+        setDeviceStatus("HID client unavailable")
+      }
+    }
+
+    reader.onDeviceConnected = () => { void updateDevices(reader) }
+    reader.onDeviceDisconnected = () => { setDeviceId(""); setDeviceStatus("Reader not detected") }
+    reader.onCommunicationFailed = () => {
+      setDeviceId("")
+      setDeviceStatus("HID client unavailable")
+      setError("Could not reach the DigitalPersona client. Check that it is installed and running on this PC, then reload this page.")
+    }
+    void updateDevices(reader)
+
     return () => {
       apiRef.current = null
-      void api.stopAcquisition().catch(() => undefined)
+      void reader.stopAcquisition().catch(() => undefined)
+      reader.off()
     }
-  }, [sdkLoaded, clientLoaded])
+  }, [webSdkLoaded])
 
   const scan = async () => {
     setError("")
     setCaptured(false)
     onCaptured("")
     const api = apiRef.current
-    const fingerprint = (window as FingerprintWindow).Fingerprint
-    if (!api || !fingerprint) {
-      setError("Start the HID Authentication Device Client on this Windows PC, then reload this page.")
+    if (!api) {
+      setError("Fingerprint reader support has not loaded. Reload the page and try again.")
       return
     }
     try {
@@ -66,10 +74,9 @@ export default function AttendanceFingerprintScan({ onCaptured }: { onCaptured: 
         if (handledRef.current) return
         handledRef.current = true
         try {
-          const samples = JSON.parse(event.samples) as Array<{ Data?: string }>
-          const sample = samples.find((item) => typeof item.Data === "string")?.Data
+          const sample = event.samples.find((item) => typeof item.Data === "string" && item.Data.length > 0)?.Data
           if (!sample) throw new Error("No fingerprint sample was returned. Try scanning again.")
-          await api.stopAcquisition(event.deviceUid)
+          await api.stopAcquisition(event.deviceId)
           onCaptured(sample)
           setCaptured(true)
         } catch (captureError) {
@@ -78,7 +85,9 @@ export default function AttendanceFingerprintScan({ onCaptured }: { onCaptured: 
           setScanning(false)
         }
       }
-      await api.startAcquisition(fingerprint.SampleFormat.PngImage, scanner)
+      const sampleFormat = window.dp?.devices?.SampleFormat.PngImage
+      if (sampleFormat === undefined) throw new Error("The DigitalPersona devices library is unavailable. Reload the page and try again.")
+      await api.startAcquisition(sampleFormat, scanner)
     } catch (scanError) {
       setScanning(false)
       setError(scanError instanceof Error ? scanError.message : "Fingerprint scan failed")
@@ -87,8 +96,10 @@ export default function AttendanceFingerprintScan({ onCaptured }: { onCaptured: 
 
   return (
     <div className="rounded-xl border rule bg-[var(--bg)] p-4">
-      <Script src="https://unpkg.com/@digitalpersona/websdk@1.1.1/dist/websdk.client.ui.js" strategy="afterInteractive" onLoad={() => setClientLoaded(true)} onError={() => setError("Could not load the DigitalPersona browser client library.")} />
-      <Script src="https://unpkg.com/@digitalpersona/fingerprint@1.0.0/dist/fingerprint.sdk.js" strategy="afterInteractive" onLoad={() => setSdkLoaded(true)} onError={() => setError("Could not load the DigitalPersona fingerprint library.")} />
+      <DigitalPersonaDeviceScripts
+        onReady={() => setWebSdkLoaded(true)}
+        onError={() => setError("Could not load the DigitalPersona browser client library.")}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 font-mono text-xs text-[var(--ink)]">
           <Fingerprint className="h-4 w-4 text-[var(--brass)]" />
